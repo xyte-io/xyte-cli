@@ -7,13 +7,38 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 ## [Unreleased]
 
 ### Added
-- Partner API endpoints in the catalog and the `partner` client namespace: `partner.organizations.getOrganizations`, `partner.organizationTags.{getOrganizationTags,addOrganizationTag,removeOrganizationTag}`, `partner.coupons.{getCoupons,createCoupon,updateCoupon,deleteCoupon}` and `partner.storeListings.getStoreListings`. Coupon and store listing calls need the partner's Store plan feature (coupons also need store coupons enabled). They need a hub release that serves these endpoints (xyte-io/server#9869, #9870); older hubs return 404.
+- `organization.devices.getDeviceDetailsHistory` (`GET /core/v1/organization/devices/:device_id/details`) in the endpoint catalog and the typed client: a device's current `details` plus earlier values, newest first (last 5 changes, plus one at least a week and one at least 30 days old; history starts at the later of the hub release of the endpoint and the device's claim by the organization). Call it with `xyte-cli api call organization.devices.getDeviceDetailsHistory --tenant <tenant-id> --path-json '{"device_id":"<device-id>"}'`.
+- `organization.spaces.getSpaces` lists the hub's `room_status` filter: one of `no_devices`, `maintenance_mode`, `error`, `warning`, `unknown`, `healthy` (case-insensitive; blank means no filter), e.g. `--query-json '{"room_status":"error"}'`. Any other value returns 400.
+- Space responses from `getSpaces`, `getSpace`, `createSpace`, `findOrCreateSpace` and `updateSpace` document the new `room_status` (nullable), `room_status_updated_at` (nullable ISO 8601) and `is_vip` (boolean) fields. A space with child spaces has `room_status` `null` and normally `room_status_updated_at` `null` and `is_vip` `false`; Unsorted/Unprovisioned spaces may be `null` or hold a status the portal hides.
+- `organization.spaces.getSpaces` lists the hub's boolean maintenance filters `maintenance_scheduled_active` and `has_maintenance_schedules` (non-boolean values return 422), and its `page` / `per_page` params (`per_page` default and max 100; continue while `next_page` is set).
+- `organization.devices.getDevice`, `getDevices` and `claimDevice` responses document the new `merged_effective_status_updated_at` field: when `merged_effective_status` last changed (nullable ISO 8601). It is `null` until the device's merged status first changes after the hub added the field, and it is the time the hub recorded the change, up to about a minute after the real event.
 - `organization.maintenanceSchedules.*` for the hub's recurring maintenance windows: `getMaintenanceSchedules` (filters `space_id`, `enabled`, `active`), `getSpaceMaintenanceSchedules` (a space's own, inherited and effective windows), `createMaintenanceSchedule`, `updateMaintenanceSchedule` and `deleteMaintenanceSchedule`, in the endpoint catalog and the typed client.
-- `organization.spaces.getSpaces` lists the `maintenance_scheduled_active` and `has_maintenance_schedules` filters and documents each space's `maintenance: { manual, scheduled }` block.
+- Space responses from `getSpaces` document each space's `maintenance: { manual, scheduled }` block.
 - `organization.incidents.getIncidents` lists `include_suppressed` and documents each incident's `maintenance: { scheduled: { suppressed, suppressed_until, announced_at } }` block.
 
 ### Changed
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
+
+### Fixed
+- `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
+
+### Upgrade notes
+- The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
+- `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
+- `merged_effective_status_updated_at` needs a hub release that serves it; older hubs omit the field.
+- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes.
+
+## [0.17.0] - 2026-11-24
+
+### Added
+- Partner API endpoints in the catalog and the `partner` client namespace: `partner.organizations.getOrganizations`, `partner.organizationTags.{getOrganizationTags,addOrganizationTag,removeOrganizationTag}`, `partner.coupons.{getCoupons,createCoupon,updateCoupon,deleteCoupon}` and `partner.storeListings.getStoreListings`. Coupon and store listing calls need the partner's Store plan feature (coupons also need store coupons enabled). They need a hub release that serves these endpoints (xyte-io/server#9869, #9870); older hubs return 404.
+- Partner API store reads, plus order approval and organization tag note update, in the catalog and the `partner` client namespace: `partner.orders.{getOrders,getOrder,approveOrder}`, `partner.payments.{getPayments,getPayment}`, `partner.subscriptions.{getSubscriptions,getSubscription,getSubscriptionInvoiceItems}`, `partner.products.{getProducts,getProduct}`, `partner.soldProducts.{getSoldProducts,getSoldProduct}`, `partner.storeListings.getStoreListing`, `partner.storeSettings.getStoreSettings` and `partner.organizationTags.updateOrganizationTag`. Partner list calls now default to `per_page` 100 (1-500), and time filters and coupon `starts_at` / `ends_at` need a time-zone offset (422 otherwise). Brand partner API keys are read-only (403 on writes). Orders carry `approved_by` (API key, portal user or `null`), and payment totals are the partner's share, not the buyer's full charge. They need a hub release that serves these endpoints (xyte-io/server#9927); older hubs return 404.
+
+### Changed
+- Bumped package metadata and lockfile to `0.17.0`.
+
+### Fixed
+- Windows MSI packaging now extracts the bundled Node.js runtime through .NET `ZipFile` instead of `Expand-Archive`, which failed without a non-zero exit when `powershell.exe` was launched from a PowerShell 7 step and left the MSI build without its runtime. Single quotes in the extract paths are escaped.
 
 ## [0.16.0] - 2026-10-29
 

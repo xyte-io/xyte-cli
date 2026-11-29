@@ -106,6 +106,8 @@
       "Docs category: /branches/2.0/categories/reference/API Access",
       "Docs parent: /branches/2.0/reference/devices-2",
       "Response includes effective_status (nullable string): one of ok, warning, error, offline, disconnected, never_seen. Computed device status reflecting incident priority, connectivity, telemetry-seen state, and raw device status.",
+      "Response includes merged_effective_status (nullable string): same values as effective_status. In a merged device group the primary holds the rollup of the whole group; every other device mirrors its own effective_status.",
+      "Response includes merged_effective_status_updated_at (nullable string): ISO 8601 time merged_effective_status (the merge-aware status, also in the response) last changed. Null for a device whose merged status has not changed since the field was introduced; it is when the hub recorded the change, usually within a minute, but a device that stops reporting is marked offline only after its model's offline timeout (15 minutes by default).",
       "Response includes connector: { type: native|c2c|edge, id: uuid|null, name: string|null }."
     ]
   },
@@ -298,8 +300,35 @@
       "Docs parent: /branches/2.0/reference/devices-2",
       "Docs raw path params: device_id",
       "Response includes effective_status (nullable string): one of ok, warning, error, offline, disconnected, never_seen. Computed device status reflecting incident priority, connectivity, telemetry-seen state, and raw device status.",
+      "Response includes merged_effective_status (nullable string): same values as effective_status. In a merged device group the primary holds the rollup of the whole group; every other device mirrors its own effective_status.",
+      "Response includes merged_effective_status_updated_at (nullable string): ISO 8601 time merged_effective_status (the merge-aware status, also in the response) last changed. Null for a device whose merged status has not changed since the field was introduced; it is when the hub recorded the change, usually within a minute, but a device that stops reporting is marked offline only after its model's offline timeout (15 minutes by default).",
       "Response includes connector: { type: native|c2c|edge, id: uuid|null, name: string|null }.",
       "Response includes maintenance: { manual: { active, source: device_snooze|space|null }, scheduled: { active, until } }. manual is a device snooze or its space in maintenance; scheduled is a scheduled maintenance window covering the device's space now, until = when it ends."
+    ]
+  },
+  {
+    "key": "organization.devices.getDeviceDetailsHistory",
+    "namespace": "organization",
+    "group": "devices",
+    "action": "getDeviceDetailsHistory",
+    "title": "Get Device Details History",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/devices/:device_id/details",
+    "pathParams": [
+      "device_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "https://docs.xyte.io/reference/get-device-details-history",
+    "notes": [
+      "Docs page: https://docs.xyte.io/reference/get-device-details-history",
+      "Server route evidence: xyte-io/server#9871 adds devices_controller#details (GET, member route) and the Bruno doc Organization API/Devices/Get Device Details History; no query params, no request body.",
+      "Response: { current: { details, since }, history: [ { details, valid_from, valid_until, slot } ] }, history newest first. current.since is when the current details replaced the previous value (null when no change has been recorded). History starts at the later of the hub release of this endpoint and the device's claim by the organization (no earlier history; a newly claimed device starts with empty history), and changes to only the per-model untracked fields add no entry.",
+      "history holds the last 5 changes (slot: latest) plus at most one older value that was at least a week old (slot: week) and one at least 30 days old (slot: month) when the details last changed; entries can have gaps, so read valid_from/valid_until. Empty when no change has been recorded. valid_from is null when unknown.",
+      "Returns 401 when the Authorization header is missing or invalid, or the device does not exist or does not belong to the organization."
     ]
   },
   {
@@ -335,6 +364,8 @@
       "Filters combine with AND: name is a case-insensitive substring match; status is one or more of online, offline, unavailable, error; effective_status is one or more of ok, warning, error, offline, disconnected, never_seen; model_id is a device model UUID; connection_method is one of native, c2c, edge; connector_id is the UUID of a C2C integration or edge (a device's connector.id). Pass multi-value status/effective_status as a comma-separated string, e.g. {\"status\":\"online,error\"}. Status filters can trail the live status by up to a minute, so a returned device's status may not match the filter yet.",
       "Any other query parameter returns 422 Unsupported query parameter(s). Invalid enum values or non-UUID model_id/connector_id return 422.",
       "Response includes effective_status (nullable string): one of ok, warning, error, offline, disconnected, never_seen. Computed device status reflecting incident priority, connectivity, telemetry-seen state, and raw device status.",
+      "Response includes merged_effective_status (nullable string): same values as effective_status. In a merged device group the primary holds the rollup of the whole group; every other device mirrors its own effective_status.",
+      "Response includes merged_effective_status_updated_at (nullable string): ISO 8601 time merged_effective_status (the merge-aware status, also in the response) last changed. Null for a device whose merged status has not changed since the field was introduced; it is when the hub recorded the change, usually within a minute, but a device that stops reporting is marked offline only after its model's offline timeout (15 minutes by default).",
       "Each device includes connector: { type: native|c2c|edge, id: uuid|null, name: string|null }.",
       "Each device includes maintenance: { manual: { active, source: device_snooze|space|null }, scheduled: { active, until } }. manual is a device snooze or its space in maintenance; scheduled is a scheduled maintenance window covering the device's space now, until = when it ends."
     ]
@@ -1213,7 +1244,8 @@
     "notes": [
       "Docs page: https://docs.xyte.io/reference/create-space",
       "Docs category: /branches/2.0/categories/reference/API Access",
-      "Docs parent: /branches/2.0/reference/spaces-1"
+      "Docs parent: /branches/2.0/reference/spaces-1",
+      "Response space includes room_status (nullable: no_devices, maintenance_mode, error, warning, unknown, healthy), room_status_updated_at (nullable ISO 8601) and is_vip (boolean); see organization.spaces.getSpaces for details."
     ]
   },
   {
@@ -1261,7 +1293,8 @@
       "Docs category: /branches/2.0/categories/reference/API Access",
       "Docs parent: /branches/2.0/reference/spaces-1",
       "Docs page: https://docs.xyte.io/reference/find-or-create-space",
-      "Docs SSR API path currently resolves to '/core/v1/organization/spaces-1', which does not map to a callable route; override keeps documented Find-or-Create behavior callable."
+      "Docs SSR API path currently resolves to '/core/v1/organization/spaces-1', which does not map to a callable route; override keeps documented Find-or-Create behavior callable.",
+      "Response space includes room_status (nullable: no_devices, maintenance_mode, error, warning, unknown, healthy), room_status_updated_at (nullable ISO 8601) and is_vip (boolean); see organization.spaces.getSpaces for details."
     ]
   },
   {
@@ -1269,28 +1302,24 @@
     "namespace": "organization",
     "group": "spaces",
     "action": "getSpace",
-    "title": "Get Spaces",
+    "title": "Get Space",
     "method": "GET",
     "base": "hub",
-    "pathTemplate": "/core/v1/organization/spaces",
-    "pathParams": [],
-    "queryParams": [
-      "id",
-      "name",
-      "parent_id",
-      "space_type",
-      "created_before",
-      "created_after",
-      "path_includes"
+    "pathTemplate": "/core/v1/organization/spaces/:space_id",
+    "pathParams": [
+      "space_id"
     ],
+    "queryParams": [],
     "authScope": "organization",
     "bodyType": "none",
     "hasBody": false,
-    "sourceFile": "https://docs.xyte.io/reference/get-spaces",
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Spaces/Get Space.bru",
     "notes": [
-      "Docs page: https://docs.xyte.io/reference/get-spaces",
       "Docs category: /branches/2.0/categories/reference/API Access",
-      "Docs parent: /branches/2.0/reference/spaces-1"
+      "Docs parent: /branches/2.0/reference/spaces-1",
+      "No dedicated docs page; route verified from the hub Bruno request Organization API/Spaces/Get Space.bru (GET /core/v1/organization/spaces/:space_id). Earlier catalog versions pointed this key at the list route.",
+      "Response space includes room_status (nullable: no_devices, maintenance_mode, error, warning, unknown, healthy), room_status_updated_at (nullable ISO 8601) and is_vip (boolean); see organization.spaces.getSpaces for details.",
+      "Returns one space object. Unlike a getSpaces item it has no path field; call getSpaces with id for the path."
     ]
   },
   {
@@ -1304,6 +1333,8 @@
     "pathTemplate": "/core/v1/organization/spaces",
     "pathParams": [],
     "queryParams": [
+      "page",
+      "per_page",
       "id",
       "name",
       "parent_id",
@@ -1311,6 +1342,7 @@
       "created_before",
       "created_after",
       "path_includes",
+      "room_status",
       "maintenance_scheduled_active",
       "has_maintenance_schedules"
     ],
@@ -1322,7 +1354,10 @@
       "Docs page: https://docs.xyte.io/reference/get-spaces",
       "Docs category: /branches/2.0/categories/reference/API Access",
       "Docs parent: /branches/2.0/reference/spaces-1",
-      "maintenance_scheduled_active=true returns only spaces a scheduled maintenance window covers now (false: the others); has_maintenance_schedules=true returns only spaces with an enabled schedule set on them or on an ancestor (false: the others).",
+      "Each space includes room_status (nullable string: no_devices, maintenance_mode, error, warning, unknown, healthy; the room status the portal Rooms list shows), room_status_updated_at (nullable ISO 8601 timestamp of the last room status change) and is_vip (boolean). A space with child spaces has room_status null and normally room_status_updated_at null and is_vip false; Unsorted/Unprovisioned spaces may be null or hold a status the portal hides.",
+      "Optional room_status filter: one of no_devices, maintenance_mode, error, warning, unknown, healthy (case-insensitive; blank means no filter). Any other value returns 400. Unsorted/Unprovisioned spaces with a matching status are returned too.",
+      "Optional maintenance filters (booleans): maintenance_scheduled_active=true returns only spaces a scheduled maintenance window covers now, false only the others; has_maintenance_schedules=true returns only spaces with an enabled maintenance schedule set on them or on an ancestor, false only the others. Non-boolean values return 422.",
+      "Paginated: page (default 1), per_page (default and max 100); continue while next_page is set.",
       "Each space carries maintenance: { manual: { active, inherited }, scheduled: { active, until, next_start_at, next_end_at, has_schedules, inherits_schedules } }. scheduled is an indication only; a room whose device has an open incident hidden by a window shows Maintenance rather than Error, unless another device in it is in error."
     ]
   },
@@ -1348,7 +1383,8 @@
       "Docs page: https://docs.xyte.io/reference/update-space",
       "Docs category: /branches/2.0/categories/reference/API Access",
       "Docs parent: /branches/2.0/reference/spaces-1",
-      "Docs raw path params: space_id"
+      "Docs raw path params: space_id",
+      "Response space includes room_status (nullable: no_devices, maintenance_mode, error, warning, unknown, healthy), room_status_updated_at (nullable ISO 8601) and is_vip (boolean); see organization.spaces.getSpaces for details."
     ]
   },
   {
@@ -1601,8 +1637,9 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
       "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
+      "Brand partner API keys are read-only (403).",
       "Body: name required; code and/or organization_tag_id (at least one); discount_type percent needs percent_off (1-100), fixed_amount needs amount_off (major units) and currency; store_listing_id optional (omitted = whole store); active defaults to true.",
-      "\"Valid through Dec 31\" is ends_at = the last millisecond of that day in the user's time zone (e.g. 2026-12-31T23:59:59.999-05:00), which is what the portal stores; ends_at is exclusive. Ask for the time zone if unknown.",
+      "\"Valid through Dec 31\" is ends_at = the last millisecond of that day in the user's time zone (e.g. 2026-12-31T23:59:59.999-05:00), which is what the portal stores; ends_at is exclusive. Ask for the time zone if unknown. starts_at and ends_at need a time-zone offset (Z or +hh:mm), else 422.",
       "Per product, interval and currency only the single largest coupon applies; coupons never add up. 422 if a monthly or yearly price would become free, or any price would end between 0 and the minimum charge; one-time prices may reach 0.",
       "organization_tag_id comes from getOrganizationTags; a brand-new tag gets its id by adding it to one organization first (addOrganizationTag). Then create the coupon, and only then add the tag to the other organizations. An identical existing coupon is returned, not duplicated."
     ]
@@ -1627,6 +1664,7 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
       "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
+      "Brand partner API keys are read-only (403).",
       "A coupon used in orders cannot be deleted (403); set active false with updateCoupon instead."
     ]
   },
@@ -1651,7 +1689,7 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
       "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
-      "per_page is optional, 1-500, default 500 (422 otherwise). Newest first."
+      "per_page is optional, 1-500, default 100 (422 otherwise). Newest first."
     ]
   },
   {
@@ -1675,10 +1713,11 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
       "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
+      "Brand partner API keys are read-only (403).",
       "Only sent fields change; null clears an optional field (e.g. code, store_listing_id = whole store, starts_at, ends_at). active cannot be null (422).",
       "amount_off without currency is in the coupon's currency; currency without amount_off keeps the number and changes the currency (5 USD becomes 5 JPY), so send amount_off too when it should change or does not fit the new currency's decimals.",
       "Changing discount_type clears the other type's fields: percent_off on a switch to fixed_amount, amount_off and currency on a switch to percent.",
-      "\"Valid through Dec 31\" is ends_at = the last millisecond of that day in the user's time zone (e.g. 2026-12-31T23:59:59.999-05:00), which is what the portal stores; ends_at is exclusive. Ask for the time zone if unknown.",
+      "\"Valid through Dec 31\" is ends_at = the last millisecond of that day in the user's time zone (e.g. 2026-12-31T23:59:59.999-05:00), which is what the portal stores; ends_at is exclusive. Ask for the time zone if unknown. starts_at and ends_at need a time-zone offset (Z or +hh:mm), else 422.",
       "Per product, interval and currency only the single largest coupon applies; coupons never add up. 422 if a monthly or yearly price would become free, or any price would end between 0 and the minimum charge; one-time prices may reach 0."
     ]
   },
@@ -1703,7 +1742,8 @@
       "Docs page: https://dev.xyte.io/reference/partner-delete-device",
       "Docs category: /branches/1/categories/reference/Partner Core API",
       "Docs parent: /branches/1/reference/device",
-      "Docs raw path params: device_id"
+      "Docs raw path params: device_id",
+      "Brand partner API keys are read-only (403)."
     ]
   },
   {
@@ -1886,6 +1926,95 @@
     ]
   },
   {
+    "key": "partner.orders.approveOrder",
+    "namespace": "partner",
+    "group": "orders",
+    "action": "approveOrder",
+    "title": "Approve Order",
+    "method": "POST",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/orders/:order_id/approve",
+    "pathParams": [
+      "order_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Orders/Approve Order.bru",
+    "bodyExample": "{\n  \"warranty_start_dates\": {\n    \"....-e5\": \"2026-01-15\"\n  }\n}",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "Brand partner API keys are read-only (403).",
+      "Approval cannot be undone; it creates the purchased products and emails the customer. An already approved order returns 200 and nothing changes. 422 when the order is not awaiting approval.",
+      "The order records the calling API key as approver: approved_by is { \"type\": \"api_key\", \"name\": \"<key name>\" }; a repeat approve keeps the first approver.",
+      "Body: warranty_start_dates is optional, { \"<order_item_id>\": \"YYYY-MM-DD\" }; required for each warranty item without a stored warranty_start_at. 422 for a bad date or a key that is not a warranty item of the order; the body shape and dates are checked before the order state, item keys after it."
+    ]
+  },
+  {
+    "key": "partner.orders.getOrder",
+    "namespace": "partner",
+    "group": "orders",
+    "action": "getOrder",
+    "title": "Get Order",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/orders/:order_id",
+    "pathParams": [
+      "order_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Orders/Get Order.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "Includes the order items; warranty items (warranty true) need a start date in approveOrder.",
+      "Also returns renewal orders, which getOrders lists only with include_renewals=true.",
+      "approved_by is who approved the order: { \"type\": \"api_key\", \"name\" } (name at approval time, kept after a rename or delete), { \"type\": \"user\", \"id\", \"name\" } (partner portal; for a PO the user who approved it), or null (not approved, user since removed, or approved before the field existed)."
+    ]
+  },
+  {
+    "key": "partner.orders.getOrders",
+    "namespace": "partner",
+    "group": "orders",
+    "action": "getOrders",
+    "title": "Get Orders",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/orders",
+    "pathParams": [],
+    "queryParams": [
+      "page",
+      "per_page",
+      "created_from",
+      "created_to",
+      "organization_id",
+      "fulfillment_status",
+      "payment_status",
+      "pending_approval",
+      "coupon_id",
+      "short_id",
+      "reference_id",
+      "include_renewals"
+    ],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Orders/Get Orders.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "per_page is optional, 1-500, default 100 (422 otherwise). Newest first.",
+      "created_from is inclusive, created_to exclusive; both need a time-zone offset (Z or +hh:mm), else 422. created_to must be after created_from, else 422.",
+      "pending_approval=true lists orders waiting for approveOrder; include_renewals defaults to false (first purchases only).",
+      "approved_by is who approved the order: { \"type\": \"api_key\", \"name\" } (name at approval time, kept after a rename or delete), { \"type\": \"user\", \"id\", \"name\" } (partner portal; for a PO the user who approved it), or null (not approved, user since removed, or approved before the field existed)."
+    ]
+  },
+  {
     "key": "partner.organizationTags.addOrganizationTag",
     "namespace": "partner",
     "group": "organizationTags",
@@ -1905,9 +2034,11 @@
     "bodyExample": "{\n  \"name\": \"Gold\",\n  \"note\": \"Renewed in May\"\n}",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
+      "Brand partner API keys are read-only (403).",
       "Creates the tag on first use; tag names are case-insensitive; up to 50 tags per organization. Response id is the organization_tag_id for createCoupon.",
       "Tags cannot be deleted, only removed from organizations. A tag added with an API key shows no \"added by\" person in the Partner portal.",
-      "Adding a tag that is already attached returns 200 with that tag and its existing note unchanged; the sent note is not saved. To give a tag a coupon, create the coupon before adding the tag to the other organizations (a new tag needs one organization first to get its id)."
+      "Adding a tag that is already attached returns 200 with that tag and its existing note unchanged; the sent note is not saved. To give a tag a coupon, create the coupon before adding the tag to the other organizations (a new tag needs one organization first to get its id).",
+      "Body: note is optional, up to 1000 characters (422 if longer or not a string). To change the note of an attached tag, use updateOrganizationTag."
     ]
   },
   {
@@ -1930,7 +2061,7 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Organization Tags/Get Organization Tags.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "per_page is optional, 1-500, default 500 (422 otherwise). Tags cannot be deleted; remove them from each organization instead.",
+      "per_page is optional, 1-500, default 100 (422 otherwise). Tags cannot be deleted; remove them from each organization instead.",
       "organizations_count counts only organizations visible to the partner. coupons lists the partner's coupons handed out by the tag (empty without the Store plan feature or store coupons)."
     ]
   },
@@ -1954,8 +2085,34 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Organization Tags/Remove Organization Tag.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
+      "Brand partner API keys are read-only (403).",
       "The tag itself stays; tags cannot be deleted.",
       "Response coupons_removed lists the coupons the organization lost through this tag (not ones still reached through another tag or redeemed by code); empty without the Store plan feature or store coupons, or when the organization is not store_visible. 404 if the tag is not attached (including a second remove)."
+    ]
+  },
+  {
+    "key": "partner.organizationTags.updateOrganizationTag",
+    "namespace": "partner",
+    "group": "organizationTags",
+    "action": "updateOrganizationTag",
+    "title": "Update Organization Tag",
+    "method": "PATCH",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/organizations/:organization_id/tags/:tag_id",
+    "pathParams": [
+      "organization_id",
+      "tag_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Organization Tags/Update Organization Tag.bru",
+    "bodyExample": "{\n  \"note\": \"Renewed in June\"\n}",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Brand partner API keys are read-only (403).",
+      "Body: note is required, up to 1000 characters; null or \"\" clears it. Changes the note on this organization only. 404 if the tag is not attached."
     ]
   },
   {
@@ -1977,7 +2134,8 @@
     "notes": [
       "Docs page: https://dev.xyte.io/reference/partner-create-organization",
       "Partner docs PR xyte-io/partner-docs-portal#1 documents this endpoint; server PR xyte-io/server#8666 is merged.",
-      "Response includes an organization API key for subsequent Organization API calls."
+      "Response includes an organization API key for subsequent Organization API calls.",
+      "Brand partner API keys are read-only (403)."
     ]
   },
   {
@@ -2002,7 +2160,185 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Organizations/Get Organizations.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "name is a case-insensitive substring; tag is an exact partner tag name, case-insensitive. Ordered by name. per_page is optional, 1-500, default 500 (422 otherwise). To find a customer, filter by name instead of paging."
+      "name is a case-insensitive substring; tag is an exact partner tag name, case-insensitive. Ordered by name. per_page is optional, 1-500, default 100 (422 otherwise). To find a customer, filter by name instead of paging."
+    ]
+  },
+  {
+    "key": "partner.payments.getPayment",
+    "namespace": "partner",
+    "group": "payments",
+    "action": "getPayment",
+    "title": "Get Payment",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/payments/:payment_id",
+    "pathParams": [
+      "payment_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Payments/Get Payment.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "404 for an offline payment.",
+      "The totals (subtotal, tax, total) are your share of the payment, not the buyer's full charge: your orders on it (for a brand partner: its brands' orders), tax included."
+    ]
+  },
+  {
+    "key": "partner.payments.getPayments",
+    "namespace": "partner",
+    "group": "payments",
+    "action": "getPayments",
+    "title": "Get Payments",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/payments",
+    "pathParams": [],
+    "queryParams": [
+      "page",
+      "per_page",
+      "created_from",
+      "created_to",
+      "organization_id",
+      "status"
+    ],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Payments/Get Payments.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "per_page is optional, 1-500, default 100 (422 otherwise). Newest first.",
+      "created_from is inclusive, created_to exclusive; both need a time-zone offset (Z or +hh:mm), else 422. created_to must be after created_from, else 422.",
+      "Offline payments are not listed.",
+      "The totals (subtotal, tax, total) are your share of the payment, not the buyer's full charge: your orders on it (for a brand partner: its brands' orders), tax included."
+    ]
+  },
+  {
+    "key": "partner.products.getProduct",
+    "namespace": "partner",
+    "group": "products",
+    "action": "getProduct",
+    "title": "Get Product",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/products/:product_id",
+    "pathParams": [
+      "product_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Products/Get Product.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise)."
+    ]
+  },
+  {
+    "key": "partner.products.getProducts",
+    "namespace": "partner",
+    "group": "products",
+    "action": "getProducts",
+    "title": "Get Products",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/products",
+    "pathParams": [],
+    "queryParams": [
+      "page",
+      "per_page",
+      "archived",
+      "type"
+    ],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Products/Get Products.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "per_page is optional, 1-500, default 100 (422 otherwise). Newest first.",
+      "Products other partners share with you are not listed."
+    ]
+  },
+  {
+    "key": "partner.soldProducts.getSoldProduct",
+    "namespace": "partner",
+    "group": "soldProducts",
+    "action": "getSoldProduct",
+    "title": "Get Sold Product",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/sold_products/:sold_product_id",
+    "pathParams": [
+      "sold_product_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Sold Products/Get Sold Product.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise)."
+    ]
+  },
+  {
+    "key": "partner.soldProducts.getSoldProducts",
+    "namespace": "partner",
+    "group": "soldProducts",
+    "action": "getSoldProducts",
+    "title": "Get Sold Products",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/sold_products",
+    "pathParams": [],
+    "queryParams": [
+      "page",
+      "per_page",
+      "organization_id",
+      "order_id",
+      "product_id",
+      "redeemed"
+    ],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Sold Products/Get Sold Products.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "per_page is optional, 1-500, default 100 (422 otherwise). Newest first.",
+      "order_id, subscription_id and product.id can belong to another partner (a reseller's order, another owner's subscription or product); getOrder, getSubscription or getProduct then returns 404."
+    ]
+  },
+  {
+    "key": "partner.storeListings.getStoreListing",
+    "namespace": "partner",
+    "group": "storeListings",
+    "action": "getStoreListing",
+    "title": "Get Store Listing",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/store_listings/:store_listing_id",
+    "pathParams": [
+      "store_listing_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Store Listings/Get Store Listing.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "product.id can belong to another partner that shares the product with you; getProduct then returns 404."
     ]
   },
   {
@@ -2025,7 +2361,108 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Store Listings/Get Store Listings.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "Requires the Store plan feature (403 otherwise). per_page is optional, 1-500, default 500 (422 otherwise)."
+      "Requires the Store plan feature (403 otherwise). per_page is optional, 1-500, default 100 (422 otherwise).",
+      "For a brand partner the list includes its brands' listings, in store order (set per partner, so brands' listings are mixed). A brand partner's coupons cannot use its brands' listings."
+    ]
+  },
+  {
+    "key": "partner.storeSettings.getStoreSettings",
+    "namespace": "partner",
+    "group": "storeSettings",
+    "action": "getStoreSettings",
+    "title": "Get Store Settings",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/store_settings",
+    "pathParams": [],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Store Settings/Get Store Settings.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "A brand partner's key gets the brand's own settings."
+    ]
+  },
+  {
+    "key": "partner.subscriptions.getSubscription",
+    "namespace": "partner",
+    "group": "subscriptions",
+    "action": "getSubscription",
+    "title": "Get Subscription",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/subscriptions/:subscription_id",
+    "pathParams": [
+      "subscription_id"
+    ],
+    "queryParams": [],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Subscriptions/Get Subscription.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "order_id can belong to a reseller that sold the order; getOrder then returns 404."
+    ]
+  },
+  {
+    "key": "partner.subscriptions.getSubscriptionInvoiceItems",
+    "namespace": "partner",
+    "group": "subscriptions",
+    "action": "getSubscriptionInvoiceItems",
+    "title": "Get Subscription Invoice Items",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/subscriptions/:subscription_id/invoice_items",
+    "pathParams": [
+      "subscription_id"
+    ],
+    "queryParams": [
+      "page",
+      "per_page"
+    ],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Subscriptions/Get Subscription Invoice Items.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "per_page is optional, 1-500, default 100 (422 otherwise). Newest first.",
+      "One item per charge: the first purchase and every renewal."
+    ]
+  },
+  {
+    "key": "partner.subscriptions.getSubscriptions",
+    "namespace": "partner",
+    "group": "subscriptions",
+    "action": "getSubscriptions",
+    "title": "Get Subscriptions",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/partner/subscriptions",
+    "pathParams": [],
+    "queryParams": [
+      "page",
+      "per_page",
+      "status",
+      "organization_id",
+      "next_charge_from",
+      "next_charge_to"
+    ],
+    "authScope": "partner",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Subscriptions/Get Subscriptions.bru",
+    "notes": [
+      "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
+      "Requires the Store plan feature (403 otherwise).",
+      "per_page is optional, 1-500, default 100 (422 otherwise). Newest first.",
+      "next_charge_from is inclusive, next_charge_to exclusive; both need a time-zone offset (Z or +hh:mm), else 422. next_charge_to must be after next_charge_from, else 422. next_charge_at is a date, read as 00:00 UTC. A subscription with no next charge (next_charge_at null) matches neither filter."
     ]
   },
   {
@@ -2049,7 +2486,8 @@
       "Docs page: https://dev.xyte.io/reference/partner-tickets-add-comment",
       "Docs category: /branches/1/categories/reference/Partner Core API",
       "Docs parent: /branches/1/reference/ticket",
-      "Docs raw path params: ticket_id"
+      "Docs raw path params: ticket_id",
+      "Brand partner API keys are read-only (403)."
     ]
   },
   {
@@ -2073,7 +2511,8 @@
       "Docs page: https://dev.xyte.io/reference/partner-tickets-close",
       "Docs category: /branches/1/categories/reference/Partner Core API",
       "Docs parent: /branches/1/reference/ticket",
-      "Docs raw path params: ticket_id"
+      "Docs raw path params: ticket_id",
+      "Brand partner API keys are read-only (403)."
     ]
   },
   {
@@ -2143,7 +2582,8 @@
       "Docs page: https://dev.xyte.io/reference/partner-tickets-update",
       "Docs category: /branches/1/categories/reference/Partner Core API",
       "Docs parent: /branches/1/reference/ticket",
-      "Docs raw path params: ticket_id"
+      "Docs raw path params: ticket_id",
+      "Brand partner API keys are read-only (403)."
     ]
   }
 ]

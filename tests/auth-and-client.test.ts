@@ -141,6 +141,23 @@ describe('client auth behavior', () => {
     expect(sent.body).toBeUndefined();
   });
 
+  it('URL-encodes the + of a time filter offset in partner orders', async () => {
+    const request = vi.fn().mockResolvedValue({ status: 200, headers: {}, data: { data: [] } });
+    const transport = { request } as unknown as HttpTransport;
+
+    const client = createXyteClient({
+      auth: { partner: 'partner-key-456' },
+      hubBaseUrl: 'https://hub.example.test',
+      transport
+    });
+    await client.partner.getOrders({ query: { created_from: '2026-01-01T00:00:00+02:00' } });
+
+    expect(request).toHaveBeenCalledTimes(1);
+    const sent = request.mock.calls[0][0];
+    expect(sent.method).toBe('GET');
+    expect(sent.url).toBe('https://hub.example.test/core/v1/partner/orders?created_from=2026-01-01T00%3A00%3A00%2B02%3A00');
+  });
+
   it('renders organization merge and split device requests', async () => {
     const request = vi.fn().mockResolvedValue({ status: 200, headers: {}, data: { ok: true } });
     const transport = { request } as unknown as HttpTransport;
@@ -360,6 +377,31 @@ describe('client auth behavior', () => {
     });
     expect(request.mock.calls[7][0].body).toBeUndefined();
     expect(request.mock.calls[7][0].headers['Content-Type']).toBeUndefined();
+  });
+
+  it('renders the organization device details history read without a body', async () => {
+    const request = vi.fn().mockResolvedValue({ status: 200, headers: {}, data: { current: {}, history: [] } });
+    const transport = { request } as unknown as HttpTransport;
+
+    const client = createXyteClient({
+      auth: { organization: 'org-key-123' },
+      hubBaseUrl: 'https://hub.example.test',
+      transport
+    });
+
+    await client.organization.getDeviceDetailsHistory({
+      path: { device_id: 'device/one' },
+      body: { ignored: true }
+    });
+
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls[0][0]).toMatchObject({
+      method: 'GET',
+      url: 'https://hub.example.test/core/v1/organization/devices/device%2Fone/details'
+    });
+    expect(request.mock.calls[0][0].headers.Authorization).toBe('org-key-123');
+    expect(request.mock.calls[0][0].body).toBeUndefined();
+    expect(request.mock.calls[0][0].headers['Content-Type']).toBeUndefined();
   });
 
   it('uses active slot secret when multiple slots exist', async () => {

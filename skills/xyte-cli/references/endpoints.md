@@ -41,8 +41,8 @@ Derived from the bundled public endpoint spec.
 
 | Endpoint Key | Query Fields | Pagination Fields | Notes |
 | --- | --- | --- | --- |
-| `organization.spaces.getSpaces` | `id`, `name`, `parent_id`, `space_type`, `created_before`, `created_after`, `path_includes`, `maintenance_scheduled_active`, `has_maintenance_schedules` | none | Main listing endpoint with server-side filtering. `maintenance_scheduled_active=true` = spaces a scheduled maintenance window covers now; `has_maintenance_schedules=true` = spaces with an enabled schedule on them or an ancestor. Each space carries `maintenance: {manual, scheduled}` |
-| `organization.devices.getDevices` | `page`, `per_page`, `space_id`, `name`, `status`, `effective_status`, `model_id`, `connection_method`, `connector_id` | `page`, `per_page` | Filters combine with AND; `name` is a case-insensitive substring; `status` (online/offline/unavailable/error) and `effective_status` (ok/warning/error/offline/disconnected/never_seen) take a comma-separated list and can trail the live `status` by up to a minute; `connection_method` is native/c2c/edge; `model_id`/`connector_id` are UUIDs (`connector_id` = a device's `connector.id`). Unknown params and invalid values return 422. Continue while `next_page` is set. Each device carries `connector: {type, id, name}` |
+| `organization.spaces.getSpaces` | `page`, `per_page`, `id`, `name`, `parent_id`, `space_type`, `created_before`, `created_after`, `path_includes`, `room_status`, `maintenance_scheduled_active`, `has_maintenance_schedules` | `page`, `per_page` | Main listing endpoint with server-side filtering. `maintenance_scheduled_active` / `has_maintenance_schedules` are booleans (a scheduled window covers the space now / an enabled schedule is set on it or an ancestor; non-boolean values return 422). `room_status` is one of `no_devices`, `maintenance_mode`, `error`, `warning`, `unknown`, `healthy` (case-insensitive; other values return 400). Each space carries `maintenance: {manual, scheduled}`, `room_status`, `room_status_updated_at` and `is_vip` (a space with child spaces has `room_status` `null` and normally `room_status_updated_at` `null` and `is_vip` `false`). Continue while `next_page` is set; `per_page` max 100 |
+| `organization.devices.getDevices` | `page`, `per_page`, `space_id`, `name`, `status`, `effective_status`, `model_id`, `connection_method`, `connector_id` | `page`, `per_page` | Filters combine with AND; `name` is a case-insensitive substring; `status` (online/offline/unavailable/error) and `effective_status` (ok/warning/error/offline/disconnected/never_seen) take a comma-separated list and can trail the live `status` by up to a minute; `connection_method` is native/c2c/edge; `model_id`/`connector_id` are UUIDs (`connector_id` = a device's `connector.id`). Unknown params and invalid values return 422. Continue while `next_page` is set. Each device carries `connector: {type, id, name}` and `merged_effective_status_updated_at` (nullable ISO 8601: when `merged_effective_status` last changed, as recorded by the hub up to about a minute late; null until its first change after the field was added) |
 | `organization.devices.getHistories` | `status`, `from`, `to`, `device_id`, `space_id`, `name`, `page`, `per_page` | `page`, `per_page` | Filtered history lookup. `from`/`to` window must not exceed 31 days (422 otherwise); defaults: `from` = 1 week ago, `to` = now, applied independently — send both. `status` filters the device's *current* status. |
 | `organization.commands.getCommands` | `status`, `page`, `per_page` | `page`, `per_page` | Command history pagination and status filter |
 | `organization.incidents.getIncidents` | `from`, `to`, `status`, `priority`, `title`, `description`, `issue`, `device_model`, `partner_name`, `sub_model`, `space_id`, `page`, `per_page`, `include_suppressed` | `page`, `per_page` | Incident filtering matrix. Use integer `from` and `to`; for reliable active-incident fetches use both (`from=0`, `to=<now>`). Incidents suppressed by a scheduled maintenance window are left out unless `include_suppressed=true`. |
@@ -55,10 +55,18 @@ Derived from the bundled public endpoint spec.
 | `organization.groups.getGroups` | `page`, `per_page` | `page`, `per_page` | Paginated team access groups |
 | `organization.users.getUsers` | `page`, `per_page` | `page`, `per_page` | Paginated active users |
 | `organization.models.getModels` | `page`, `per_page`, `search`, `edge_only` | `page`, `per_page` | Use `edge_only=true` for Edge model discovery and custom parameter labels |
-| `partner.organizations.getOrganizations` | `name`, `tag`, `page`, `per_page` | `page`, `per_page` | `name` is a case-insensitive substring; `tag` is an exact partner tag name, case-insensitive. `per_page` 1-500, default 500 (422 otherwise) |
-| `partner.organizationTags.getOrganizationTags` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 500 (422 otherwise) |
-| `partner.coupons.getCoupons` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 500 (422 otherwise). Newest first |
-| `partner.storeListings.getStoreListings` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 500 (422 otherwise) |
+| `partner.organizations.getOrganizations` | `name`, `tag`, `page`, `per_page` | `page`, `per_page` | `name` is a case-insensitive substring; `tag` is an exact partner tag name, case-insensitive. `per_page` 1-500, default 100 (422 otherwise) |
+| `partner.organizationTags.getOrganizationTags` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise) |
+| `partner.coupons.getCoupons` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first |
+| `partner.storeListings.getStoreListings` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise) |
+| `partner.orders.getOrders` | `page`, `per_page`, `created_from`, `created_to`, `organization_id`, `fulfillment_status`, `payment_status`, `pending_approval`, `coupon_id`, `short_id`, `reference_id`, `include_renewals` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first. `created_from` inclusive, `created_to` exclusive; both need a time-zone offset (`Z` or `+hh:mm`), 422 otherwise. `pending_approval=true` lists orders waiting for `approveOrder`; `include_renewals` defaults to `false` (first purchases only). Each order has `approved_by`: `{type: api_key, name}`, `{type: user, id, name}` or `null` |
+| `partner.payments.getPayments` | `page`, `per_page`, `created_from`, `created_to`, `organization_id`, `status` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first. `created_from` inclusive, `created_to` exclusive; both need a time-zone offset (`Z` or `+hh:mm`), 422 otherwise. Offline payments are not listed. Totals are your share of the payment, not the buyer's full charge |
+| `partner.subscriptions.getSubscriptions` | `page`, `per_page`, `status`, `organization_id`, `next_charge_from`, `next_charge_to` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first. `next_charge_from` inclusive, `next_charge_to` exclusive; both need a time-zone offset (`Z` or `+hh:mm`), 422 otherwise |
+| `partner.subscriptions.getSubscriptionInvoiceItems` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first |
+| `partner.products.getProducts` | `page`, `per_page`, `archived`, `type` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first. Products other partners share with you are not listed |
+| `partner.soldProducts.getSoldProducts` | `page`, `per_page`, `organization_id`, `order_id`, `product_id`, `redeemed` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first |
+
+`partner.orders.*`, `partner.payments.*`, `partner.subscriptions.*`, `partner.products.*`, `partner.soldProducts.*`, `partner.storeListings.*`, `partner.storeSettings.*` and `partner.coupons.*` need the partner's Store plan feature (403 otherwise); `partner.coupons.*` also need store coupons enabled.
 
 For the complete current query-param set, run `xyte-cli api endpoints describe <endpoint-key>` before calling.
 
@@ -74,6 +82,14 @@ xyte-cli api call organization.spaces.getSpaces \
     "name": "room",
     "space_type": "room"
   }'
+```
+
+Rooms currently in error (any value from the table above works):
+
+```bash
+xyte-cli api call organization.spaces.getSpaces \
+  --tenant <tenant-id> \
+  --query-json '{"room_status": "error"}'
 ```
 
 ### `organization.devices.getHistories`
@@ -102,6 +118,16 @@ xyte-cli api call organization.incidents.getIncidents \
 ```
 
 Replace `1710000000` with the current Unix timestamp in your shell or runtime. Use explicit integer Unix timestamps for `from` and `to`. In some environments, omitted or `null` bounds can return empty results. Incidents suppressed by a scheduled maintenance window are left out by default; add `"include_suppressed":true` to include them.
+
+### `organization.devices.getDeviceDetailsHistory`
+
+Read-only. History of the device `details` object, not status history (for that, see `organization.devices.getHistories`). Returns the device's current `details` (`current.details`, `current.since`) and earlier values in `history`, newest first: the last 5 changes (`slot: "latest"`) plus at most one older value that was at least a week old (`week`) and one at least 30 days old (`month`) when the details last changed; entries can have gaps, so read `valid_from`/`valid_until`. `history` is empty and `current.since` is `null` when no change has been recorded: history starts at the later of the hub release of this endpoint and the device's claim by the organization (a newly claimed device starts with empty history; earlier changes are not available), and changes to only the per-model untracked fields add no entry.
+
+```bash
+xyte-cli api call organization.devices.getDeviceDetailsHistory \
+  --tenant <tenant-id> \
+  --path-json '{"device_id":"<device-id>"}'
+```
 
 ## Concrete Write/Delete Examples
 
@@ -257,6 +283,7 @@ xyte-cli api call partner.coupons.createCoupon \
 Organization:
 - `organization.devices.getDevices`
 - `organization.devices.getDevice`
+- `organization.devices.getDeviceDetailsHistory`
 - `organization.devices.claimDevice` (native claim)
 - `organization.devices.mergeDevice`
 - `organization.devices.splitDevice`
@@ -289,7 +316,7 @@ Organization:
 - `organization.edge.startPing` (edge connectivity probe — async, poll with `getPingStatus`)
 - `organization.edge.getPingStatus`
 
-Partner:
+Partner (brand partner API keys are read-only: any call other than `GET` or `HEAD` returns 403):
 - `partner.devices.getDevices`
 - `partner.devices.getDeviceInfo`
 - `partner.organizations.createOrganization`
@@ -297,11 +324,26 @@ Partner:
 - `partner.organizationTags.getOrganizationTags`
 - `partner.organizationTags.addOrganizationTag`
 - `partner.organizationTags.removeOrganizationTag`
+- `partner.organizationTags.updateOrganizationTag`
 - `partner.coupons.getCoupons`
 - `partner.coupons.createCoupon`
 - `partner.coupons.updateCoupon`
 - `partner.coupons.deleteCoupon`
 - `partner.storeListings.getStoreListings`
+- `partner.storeListings.getStoreListing`
+- `partner.storeSettings.getStoreSettings`
+- `partner.orders.getOrders`
+- `partner.orders.getOrder`
+- `partner.orders.approveOrder`
+- `partner.payments.getPayments`
+- `partner.payments.getPayment`
+- `partner.subscriptions.getSubscriptions`
+- `partner.subscriptions.getSubscription`
+- `partner.subscriptions.getSubscriptionInvoiceItems`
+- `partner.products.getProducts`
+- `partner.products.getProduct`
+- `partner.soldProducts.getSoldProducts`
+- `partner.soldProducts.getSoldProduct`
 - `partner.tickets.getTickets`
 
 ## Edge Devices (Async)
