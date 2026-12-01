@@ -41,11 +41,12 @@ Derived from the bundled public endpoint spec.
 
 | Endpoint Key | Query Fields | Pagination Fields | Notes |
 | --- | --- | --- | --- |
-| `organization.spaces.getSpaces` | `page`, `per_page`, `id`, `name`, `parent_id`, `space_type`, `created_before`, `created_after`, `path_includes`, `room_status`, `maintenance_scheduled_active`, `has_maintenance_schedules` | `page`, `per_page` | Main listing endpoint with server-side filtering. `maintenance_scheduled_active` / `has_maintenance_schedules` are booleans (a scheduled window covers the space now / an enabled schedule is set on it or an ancestor; non-boolean values return 422). `room_status` is one of `no_devices`, `maintenance_mode`, `error`, `warning`, `unknown`, `healthy` (case-insensitive; other values return 400). Each space carries `room_status`, `room_status_updated_at` and `is_vip` (a space with child spaces has `room_status` `null` and normally `room_status_updated_at` `null` and `is_vip` `false`). Continue while `next_page` is set; `per_page` max 100 |
-| `organization.devices.getDevices` | `page`, `per_page`, `space_id`, `name`, `status`, `effective_status`, `model_id`, `connection_method`, `connector_id` | `page`, `per_page` | Filters combine with AND; `name` is a case-insensitive substring; `status` (online/offline/unavailable/error) and `effective_status` (ok/warning/error/offline/disconnected/never_seen) take a comma-separated list and can trail the live `status` by up to a minute; `connection_method` is native/c2c/edge; `model_id`/`connector_id` are UUIDs (`connector_id` = a device's `connector.id`). Unknown params and invalid values return 422. Continue while `next_page` is set. Each device carries `connector: {type, id, name}` |
+| `organization.spaces.getSpaces` | `page`, `per_page`, `id`, `name`, `parent_id`, `space_type`, `created_before`, `created_after`, `path_includes`, `room_status`, `maintenance_scheduled_active`, `has_maintenance_schedules` | `page`, `per_page` | Main listing endpoint with server-side filtering. `maintenance_scheduled_active` / `has_maintenance_schedules` are booleans (a scheduled window covers the space now / an enabled schedule is set on it or an ancestor; non-boolean values return 422). `room_status` is one of `no_devices`, `maintenance_mode`, `error`, `warning`, `unknown`, `healthy` (case-insensitive; other values return 400). Each space carries `maintenance: {manual, scheduled}`, `room_status`, `room_status_updated_at` and `is_vip` (a space with child spaces has `room_status` `null` and normally `room_status_updated_at` `null` and `is_vip` `false`). Continue while `next_page` is set; `per_page` max 100 |
+| `organization.devices.getDevices` | `page`, `per_page`, `space_id`, `name`, `status`, `effective_status`, `model_id`, `connection_method`, `connector_id` | `page`, `per_page` | Filters combine with AND; `name` is a case-insensitive substring; `status` (online/offline/unavailable/error) and `effective_status` (ok/warning/error/offline/disconnected/never_seen) take a comma-separated list and can trail the live `status` by up to a minute; `connection_method` is native/c2c/edge; `model_id`/`connector_id` are UUIDs (`connector_id` = a device's `connector.id`). Unknown params and invalid values return 422. Continue while `next_page` is set. Each device carries `connector: {type, id, name}` and `merged_effective_status_updated_at` (nullable ISO 8601: when `merged_effective_status` last changed, as recorded by the hub up to about a minute late; null until its first change after the field was added) |
 | `organization.devices.getHistories` | `status`, `from`, `to`, `device_id`, `space_id`, `name`, `page`, `per_page` | `page`, `per_page` | Filtered history lookup. `from`/`to` window must not exceed 31 days (422 otherwise); defaults: `from` = 1 week ago, `to` = now, applied independently — send both. `status` filters the device's *current* status. |
 | `organization.commands.getCommands` | `status`, `page`, `per_page` | `page`, `per_page` | Command history pagination and status filter |
-| `organization.incidents.getIncidents` | `from`, `to`, `status`, `priority`, `title`, `description`, `issue`, `device_model`, `partner_name`, `sub_model`, `space_id`, `page`, `per_page` | `page`, `per_page` | Incident filtering matrix. Use integer `from` and `to`; for reliable active-incident fetches use both (`from=0`, `to=<now>`). |
+| `organization.incidents.getIncidents` | `from`, `to`, `status`, `priority`, `title`, `description`, `issue`, `device_model`, `partner_name`, `sub_model`, `space_id`, `page`, `per_page`, `include_suppressed` | `page`, `per_page` | Incident filtering matrix. Use integer `from` and `to`; for reliable active-incident fetches use both (`from=0`, `to=<now>`). Incidents suppressed by a scheduled maintenance window are left out unless `include_suppressed=true`. |
+| `organization.maintenanceSchedules.getMaintenanceSchedules` | `page`, `per_page`, `space_id`, `enabled`, `active` | `page`, `per_page` | Recurring maintenance windows, oldest first; `per_page` max 100; continue while `next_page` is set. `space_id` = schedules set on that space only; use `getSpaceMaintenanceSchedules` (path `space_id`) for own + inherited + effective coverage |
 | `organization.notes.getAllDeviceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes across all devices |
 | `organization.notes.getAllSpaceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes across all spaces |
 | `organization.notes.getDeviceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes for one device; path `device_id` |
@@ -116,7 +117,17 @@ xyte-cli api call organization.incidents.getIncidents \
   --query-json '{"status":"active","from":0,"to":1710000000,"page":1,"per_page":100}'
 ```
 
-Replace `1710000000` with the current Unix timestamp in your shell or runtime. Use explicit integer Unix timestamps for `from` and `to`. In some environments, omitted or `null` bounds can return empty results.
+Replace `1710000000` with the current Unix timestamp in your shell or runtime. Use explicit integer Unix timestamps for `from` and `to`. In some environments, omitted or `null` bounds can return empty results. Incidents suppressed by a scheduled maintenance window are left out by default; add `"include_suppressed":true` to include them.
+
+### `organization.devices.getDeviceDetailsHistory`
+
+Read-only. History of the device `details` object, not status history (for that, see `organization.devices.getHistories`). Returns the device's current `details` (`current.details`, `current.since`) and earlier values in `history`, newest first: the last 5 changes (`slot: "latest"`) plus at most one older value that was at least a week old (`week`) and one at least 30 days old (`month`) when the details last changed; entries can have gaps, so read `valid_from`/`valid_until`. `history` is empty and `current.since` is `null` when no change has been recorded: history starts at the later of the hub release of this endpoint and the device's claim by the organization (a newly claimed device starts with empty history; earlier changes are not available), and changes to only the per-model untracked fields add no entry.
+
+```bash
+xyte-cli api call organization.devices.getDeviceDetailsHistory \
+  --tenant <tenant-id> \
+  --path-json '{"device_id":"<device-id>"}'
+```
 
 ## Concrete Write/Delete Examples
 
@@ -214,6 +225,30 @@ xyte-cli api call organization.notes.getSpaceNotes \
   --query-json '{"page":1,"per_page":100}'
 ```
 
+### `organization.maintenanceSchedules.*`
+
+Read schedules freely. Create, update and delete schedules only after explicit user approval: disabling, shortening or deleting a window announces the still-open incidents it was hiding as new incidents. Create takes the space from path `space_id`; update and delete take the schedule's path `id`. `start`/`end` are `HH:MM` in the schedule's `timezone` (IANA, from its space). Every schedule endpoint answers `403` until Xyte enables scheduled maintenance for the organization.
+
+```bash
+xyte-cli api call organization.maintenanceSchedules.getSpaceMaintenanceSchedules \
+  --tenant <tenant-id> \
+  --path-json '{"space_id":"<space-id>"}'
+
+xyte-cli api call organization.maintenanceSchedules.createMaintenanceSchedule \
+  --tenant <tenant-id> \
+  --path-json '{"space_id":"<space-id>"}' \
+  --body-json '{"name":"Nightly","days":["mon","tue","wed","thu","fri"],"start":"02:00","end":"06:00"}'
+
+xyte-cli api call organization.maintenanceSchedules.updateMaintenanceSchedule \
+  --tenant <tenant-id> \
+  --path-json '{"id":"<schedule-id>"}' \
+  --body-json '{"enabled":false}'
+
+xyte-cli api call organization.maintenanceSchedules.deleteMaintenanceSchedule \
+  --tenant <tenant-id> \
+  --path-json '{"id":"<schedule-id>"}'
+```
+
 ### `organization.groups.addUsers`
 
 ```bash
@@ -248,6 +283,7 @@ xyte-cli api call partner.coupons.createCoupon \
 Organization:
 - `organization.devices.getDevices`
 - `organization.devices.getDevice`
+- `organization.devices.getDeviceDetailsHistory`
 - `organization.devices.claimDevice` (native claim)
 - `organization.devices.mergeDevice`
 - `organization.devices.splitDevice`
@@ -255,6 +291,11 @@ Organization:
 - `organization.devices.resumeIncidents`
 - `organization.incidents.closeIncident`
 - `organization.incidents.getIncidents`
+- `organization.maintenanceSchedules.getMaintenanceSchedules`
+- `organization.maintenanceSchedules.getSpaceMaintenanceSchedules`
+- `organization.maintenanceSchedules.createMaintenanceSchedule`
+- `organization.maintenanceSchedules.updateMaintenanceSchedule`
+- `organization.maintenanceSchedules.deleteMaintenanceSchedule`
 - `organization.notes.getAllDeviceNotes`
 - `organization.notes.getAllSpaceNotes`
 - `organization.notes.getDeviceNotes`
