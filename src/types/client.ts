@@ -53,6 +53,7 @@ export interface OrganizationNamespace {
   updateDevice: NamespaceCall;
   deleteDevice: NamespaceCall;
   getDevice: NamespaceCall;
+  getDeviceDetailsHistory: NamespaceCall;
   getDevices: NamespaceCall;
   getHistories: NamespaceCall;
   getEdges: NamespaceCall;
@@ -66,6 +67,11 @@ export interface OrganizationNamespace {
   removeUsers: NamespaceCall;
   updateGroup: NamespaceCall;
   getIncidents: NamespaceCall;
+  getMaintenanceSchedules: NamespaceCall;
+  getSpaceMaintenanceSchedules: NamespaceCall;
+  createMaintenanceSchedule: NamespaceCall;
+  updateMaintenanceSchedule: NamespaceCall;
+  deleteMaintenanceSchedule: NamespaceCall;
   getModel: NamespaceCall;
   getModels: NamespaceCall;
   createDeviceNote: NamespaceCall;
