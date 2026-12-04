@@ -11,6 +11,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.spaces.getSpaces` lists the hub's `room_status` filter: one of `no_devices`, `maintenance_mode`, `error`, `warning`, `unknown`, `healthy` (case-insensitive; blank means no filter), e.g. `--query-json '{"room_status":"error"}'`. Any other value returns 400.
 - Space responses from `getSpaces`, `getSpace`, `createSpace`, `findOrCreateSpace` and `updateSpace` document the new `room_status` (nullable), `room_status_updated_at` (nullable ISO 8601) and `is_vip` (boolean) fields. A space with child spaces has `room_status` `null` and normally `room_status_updated_at` `null` and `is_vip` `false`; Unsorted/Unprovisioned spaces may be `null` or hold a status the portal hides.
 - `organization.spaces.getSpaces` lists the hub's boolean maintenance filters `maintenance_scheduled_active` and `has_maintenance_schedules` (non-boolean values return 422), and its `page` / `per_page` params (`per_page` default and max 100; continue while `next_page` is set).
+- Partner order responses (`partner.orders.{getOrders,getOrder,approveOrder}`) and product responses (`partner.products.{getProducts,getProduct}`) document the new `store_department` field: `{ id, name }` of the store department (the order was placed in / the product is assigned to), or `null` when the store's own settings apply. A department overrides only the settings it sets (tax and branding always come from the store), and a product's department applies only to your own listings.
 - `organization.devices.getDevice`, `getDevices` and `claimDevice` responses document the new `merged_effective_status_updated_at` field: when `merged_effective_status` last changed (nullable ISO 8601). It is `null` until the device's merged status first changes after the hub added the field, and it is the time the hub recorded the change, up to about a minute after the real event.
 - `organization.maintenanceSchedules.*` for the hub's recurring maintenance windows: `getMaintenanceSchedules` (filters `space_id`, `enabled`, `active`), `getSpaceMaintenanceSchedules` (a space's own, inherited and effective windows), `createMaintenanceSchedule`, `updateMaintenanceSchedule` and `deleteMaintenanceSchedule`, in the endpoint catalog and the typed client.
 - Space responses from `getSpaces` document each space's `maintenance: { manual, scheduled }` block.
@@ -25,8 +26,9 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 ### Upgrade notes
 - The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
+- `store_department` on partner orders and products needs a hub release that serves it (xyte-io/server#9984); older hubs omit the field.
 - `merged_effective_status_updated_at` needs a hub release that serves it; older hubs omit the field.
-- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes.
+- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`).
 
 ## [0.17.0] - 2026-11-24
 
