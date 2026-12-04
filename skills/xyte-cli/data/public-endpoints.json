@@ -2388,7 +2388,8 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
       "Requires the Store plan feature (403 otherwise).",
-      "A brand partner's key gets the brand's own settings."
+      "A brand partner's key gets the brand's own settings.",
+      "These are the store defaults. A store department can override currencies, default_currency, payment_methods and orders_require_approval for its orders (see store_department on getOrders, getOrder, getProducts and getProduct); tax always follows the store. A listing whose product has a department is priced in that department's currencies."
     ]
   },
   {
