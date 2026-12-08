@@ -17,6 +17,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.incidents.getIncidents` lists `include_suppressed` and documents each incident's `maintenance: { scheduled: { suppressed, suppressed_until, announced_at } }` block.
 
 ### Changed
+- `organization.commands.getCommands` and `partner.devices.getCommands` document that the hub now returns commands oldest first (`created_at`, then `id`), a fixed order for paging (xyte-io/server#10075, #10076).
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
 
 ### Fixed
@@ -26,6 +27,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
 - `merged_effective_status_updated_at` needs a hub release that serves it; older hubs omit the field.
+- The oldest-first `getCommands` order needs a hub release that ships xyte-io/server#10075 (partner) and #10076 (organization); older hubs return commands in no fixed order.
 - Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes.
 
 ## [0.17.0] - 2026-11-24

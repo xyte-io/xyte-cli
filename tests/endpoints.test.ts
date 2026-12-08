@@ -16,6 +16,11 @@ describe('public endpoint catalog', () => {
     expect(commandList?.pathTemplate).toBe('/core/v1/organization/devices/:device_id/commands');
     expect(commandList?.bodyType).toBe('none');
     expect(commandList?.hasBody).toBe(false);
+    for (const key of ['organization.commands.getCommands', 'partner.devices.getCommands']) {
+      expect(endpoints.find((item) => item.key === key)?.notes?.join(' ')).toContain(
+        'oldest first (created_at, then id)'
+      );
+    }
 
     const orgInfo = endpoints.find((endpoint) => endpoint.key === 'organization.getOrganizationInfo');
     expect(orgInfo?.method).toBe('GET');
