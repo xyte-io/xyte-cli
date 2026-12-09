@@ -325,7 +325,7 @@ describe('public endpoint catalog', () => {
     expect(getModel?.sourceFile).toBe('https://docs.xyte.io/reference/get-model');
     expect(getModel?.notes?.join(' ')).toContain('parameters[].name');
     expect(getModel?.notes?.join(' ')).toContain('release_stage: alpha|beta|public on the model and on each commands[] entry');
-    expect(getModels?.notes?.join(' ')).toContain('Use release_stage to tell them apart');
+    expect(getModels?.notes?.join(' ')).toContain('release_stage is the stage, not the published flag');
   });
 
   it('includes organization note endpoint metadata', () => {

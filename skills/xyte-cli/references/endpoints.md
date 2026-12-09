@@ -54,7 +54,7 @@ Derived from the bundled public endpoint spec.
 | `organization.edges.getEdges` | `page`, `per_page` | `page`, `per_page` | Paginated Edge records |
 | `organization.groups.getGroups` | `page`, `per_page` | `page`, `per_page` | Paginated team access groups |
 | `organization.users.getUsers` | `page`, `per_page` | `page`, `per_page` | Paginated active users |
-| `organization.models.getModels` | `page`, `per_page`, `search`, `edge_only` | `page`, `per_page` | Use `edge_only=true` for Edge model discovery and custom parameter labels. Items carry `release_stage` (`alpha`/`beta`/`public`): published models plus any unpublished ones the organization has stage or lab access to |
+| `organization.models.getModels` | `page`, `per_page`, `search`, `edge_only` | `page`, `per_page` | Use `edge_only=true` for Edge model discovery and custom parameter labels. Items carry `release_stage` (`alpha`/`beta`/`public`): published models from visible partners, plus beta models with beta access and, for lab organizations, the vendor's own unpublished models; `release_stage` is the stage, not the published flag |
 | `partner.organizations.getOrganizations` | `name`, `tag`, `page`, `per_page` | `page`, `per_page` | `name` is a case-insensitive substring; `tag` is an exact partner tag name, case-insensitive. `per_page` 1-500, default 100 (422 otherwise) |
 | `partner.organizationTags.getOrganizationTags` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise) |
 | `partner.coupons.getCoupons` | `page`, `per_page` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first |
