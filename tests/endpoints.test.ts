@@ -11,16 +11,22 @@ describe('public endpoint catalog', () => {
     expect(keys.length).toBeGreaterThan(0);
   });
 
+  it('documents oldest-first order for getCommands', () => {
+    for (const key of ['organization.commands.getCommands', 'partner.devices.getCommands']) {
+      expect(endpoints.find((item) => item.key === key)?.notes?.join(' '), key).toContain(
+        'oldest first (created_at, then id)'
+      );
+    }
+    const partnerCommands = endpoints.find((item) => item.key === 'partner.devices.getCommands');
+    expect(partnerCommands?.queryParams).toEqual(['page', 'status']);
+    expect(partnerCommands?.notes?.join(' ')).toContain('fixed page size of 500');
+  });
+
   it('contains route drift overrides', () => {
     const commandList = endpoints.find((endpoint) => endpoint.key === 'organization.commands.getCommands');
     expect(commandList?.pathTemplate).toBe('/core/v1/organization/devices/:device_id/commands');
     expect(commandList?.bodyType).toBe('none');
     expect(commandList?.hasBody).toBe(false);
-    for (const key of ['organization.commands.getCommands', 'partner.devices.getCommands']) {
-      expect(endpoints.find((item) => item.key === key)?.notes?.join(' ')).toContain(
-        'oldest first (created_at, then id)'
-      );
-    }
 
     const orgInfo = endpoints.find((endpoint) => endpoint.key === 'organization.getOrganizationInfo');
     expect(orgInfo?.method).toBe('GET');

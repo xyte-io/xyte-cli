@@ -17,7 +17,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.incidents.getIncidents` lists `include_suppressed` and documents each incident's `maintenance: { scheduled: { suppressed, suppressed_until, announced_at } }` block.
 
 ### Changed
-- `organization.commands.getCommands` and `partner.devices.getCommands` document that the hub now returns commands oldest first (`created_at`, then `id`), a fixed order for paging (xyte-io/server#10075, #10076).
+- `organization.commands.getCommands` and `partner.devices.getCommands` document that the hub now returns commands oldest first (`created_at`, then `id`), a fixed order for paging (xyte-io/server#10075, #10076). The `util prepare` sendCommand verify hint now reads 500 per page and says to follow `has_next_page` to the newest command; `partner.devices.getCommands` lists its `page` param (fixed page size 500).
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
 
 ### Fixed

@@ -1760,6 +1760,7 @@
       "device_id"
     ],
     "queryParams": [
+      "page",
       "status"
     ],
     "authScope": "partner",
@@ -1771,7 +1772,8 @@
       "Docs category: /branches/1/categories/reference/Partner Core API",
       "Docs parent: /branches/1/reference/device",
       "Docs raw path params: device_id",
-      "Commands are returned oldest first (created_at, then id), a fixed order. Pages are offsets into that order: a command deleted while you page, or, with a status filter, one whose status changes, shifts later pages, so a command can be skipped or repeated."
+      "Commands are returned oldest first (created_at, then id), a fixed order. Pages are offsets into that order: a command deleted while you page, or, with a status filter, one whose status changes, shifts later pages, so a command can be skipped or repeated.",
+      "page defaults to 1 with a fixed page size of 500; there is no per_page. status is a single value (scheduled, pending, in_progress, done, failed, aborted)."
     ]
   },
   {

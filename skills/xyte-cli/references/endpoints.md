@@ -168,7 +168,7 @@ xyte-cli api call organization.commands.getCommands \
   --query-json '{"page":1,"per_page":500}'
 ```
 
-Optional flow polling matches only the id returned by `sendCommand`, follows `has_next_page` when needed, and stops at the requested timeout. It reports Xyte command queue/history status. The verified page size limit is 500.
+Optional flow polling matches only the id returned by `sendCommand`, follows `has_next_page` when needed, and stops at the requested timeout. It reports Xyte command queue/history status. The verified page size limit is 500. Commands come oldest first, so on a device with more than 500 commands a manual check must follow `has_next_page` to the last page to see the command just sent.
 
 ### `organization.devices.mergeDevice` / `organization.devices.splitDevice`
 
