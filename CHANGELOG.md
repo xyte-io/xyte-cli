@@ -16,6 +16,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.maintenanceSchedules.*` for the hub's recurring maintenance windows: `getMaintenanceSchedules` (filters `space_id`, `enabled`, `active`), `getSpaceMaintenanceSchedules` (a space's own, inherited and effective windows), `createMaintenanceSchedule`, `updateMaintenanceSchedule` and `deleteMaintenanceSchedule`, in the endpoint catalog and the typed client.
 - Space responses from `getSpaces` document each space's `maintenance: { manual, scheduled }` block.
 - `organization.incidents.getIncidents` lists `include_suppressed` and documents each incident's `maintenance: { scheduled: { suppressed, suppressed_until, announced_at } }` block.
+- `organization.devices.getDevices` lists the hub's `host_address` filter: devices whose `host_address` (IP or hostname) equals the value, case-insensitive, surrounding spaces ignored (`10.0.0.1` does not match `10.0.0.10`); blank means no filter. It combines with the other filters, e.g. `--query-json '{"host_address":"10.0.0.5"}'`.
 - Nightly data export reads in the catalog and the `organization` client namespace: `organization.exports.getExports` lists the 7 most recent exports, newest first and `organization.exports.getExport` returns one day's gzipped NDJSON files (devices, spaces, device models, incidents, state history) with 15-minute pre-signed download URLs. They need the Data Export pricing plan feature (403 otherwise) and a hub release that serves them (xyte-io/server#9941); older hubs return 404.
 
 ### Changed
@@ -29,7 +30,8 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
 - `store_department` on partner orders and products needs a hub release that serves it (xyte-io/server#9984); older hubs omit the field.
 - `merged_effective_status_updated_at` needs a hub release that serves it; older hubs omit the field.
-- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`).
+- The `getDevices` `host_address` filter needs a hub release that serves it (xyte-io/server#10225); older hubs reject it with `422 Unsupported query parameter(s)`.
+- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `host_address`).
 
 ## [0.17.0] - 2026-11-24
 

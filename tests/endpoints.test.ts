@@ -211,7 +211,8 @@ describe('public endpoint catalog', () => {
       'effective_status',
       'model_id',
       'connection_method',
-      'connector_id'
+      'connector_id',
+      'host_address'
     ]);
     expect(getDevices?.notes?.join(' ')).toContain('next_page');
     expect(getDevices?.notes?.join(' ')).toContain('Unsupported query parameter');
