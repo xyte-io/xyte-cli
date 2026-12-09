@@ -148,7 +148,7 @@ xyte-cli api endpoints describe partner.organizations.createOrganization
 xyte-cli api call organization.devices.getDevices --tenant <tenant-id> --query-json '{"page":1,"per_page":100}'
 xyte-cli api call organization.devices.getDevices --tenant <tenant-id> --query-json '{"page":1,"per_page":100}' --output-mode envelope --strict-json [--note <text>]
 xyte-cli api call organization.devices.getDevices --tenant <tenant-id> --query-json '{"name":"lobby","status":"offline,error","connection_method":"c2c"}'
-# Filters: space_id, name, status, effective_status, model_id, connection_method, connector_id. Multi-value status/effective_status is a comma-separated string. Any other query param returns 422.
+# Filters: space_id, name, status, effective_status, model_id, connection_method, connector_id, host_address (exact, case-insensitive match on the device IP/hostname). Multi-value status/effective_status is a comma-separated string. Any other query param returns 422.
 # For complete device inventories, increment page until the envelope response reports no continuation (`next_page` is null/absent).
 xyte-cli api call organization.spaces.getSpaces --tenant <tenant-id> --query-json '{"room_status":"error"}'
 # room_status: no_devices, maintenance_mode, error, warning, unknown, healthy (other values return 400). Spaces carry room_status, room_status_updated_at and is_vip.

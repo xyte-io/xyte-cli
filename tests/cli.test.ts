@@ -2218,7 +2218,7 @@ describe('cli integration', () => {
       '--tenant',
       'acme',
       '--query-json',
-      '{"name":"lobby","status":"online,error","effective_status":"warning","connection_method":"c2c","connector_id":"5b1f0c2e-7a4d-4c1e-9f3a-2d6b8e1c0a11","page":1,"per_page":100}'
+      '{"name":"lobby","status":"online,error","effective_status":"warning","connection_method":"c2c","connector_id":"5b1f0c2e-7a4d-4c1e-9f3a-2d6b8e1c0a11","host_address":"10.0.0.5","page":1,"per_page":100}'
     ]);
 
     const [requestUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -2232,6 +2232,7 @@ describe('cli integration', () => {
       effective_status: 'warning',
       connection_method: 'c2c',
       connector_id: '5b1f0c2e-7a4d-4c1e-9f3a-2d6b8e1c0a11',
+      host_address: '10.0.0.5',
       page: '1',
       per_page: '100'
     });
