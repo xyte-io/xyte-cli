@@ -52,7 +52,8 @@
       "Docs raw path params: device_id",
       "Docs OpenAPI requestBody repeats device_id, but the verified route uses device_id as a path parameter and this GET request must not send a body.",
       "Returns command queue/history entries that can be matched by command id; it does not describe model-supported commands.",
-      "The verified response uses items plus has_next_page, and per_page accepts at most 500 entries."
+      "The verified response uses items plus has_next_page, and per_page accepts at most 500 entries.",
+      "Commands are returned oldest first (created_at, then id), a fixed order. Pages are offsets into that order: a command deleted while you page, or, with a status filter, one whose status changes, shifts later pages, so a command can be skipped or repeated."
     ]
   },
   {
@@ -1814,6 +1815,7 @@
       "device_id"
     ],
     "queryParams": [
+      "page",
       "status"
     ],
     "authScope": "partner",
@@ -1824,7 +1826,9 @@
       "Docs page: https://dev.xyte.io/reference/partner-get-device-commands",
       "Docs category: /branches/1/categories/reference/Partner Core API",
       "Docs parent: /branches/1/reference/device",
-      "Docs raw path params: device_id"
+      "Docs raw path params: device_id",
+      "Commands are returned oldest first (created_at, then id), a fixed order. Pages are offsets into that order: a command deleted while you page, or, with a status filter, one whose status changes, shifts later pages, so a command can be skipped or repeated.",
+      "page defaults to 1 with a fixed page size of 500; there is no per_page. status is a single value (scheduled, pending, in_progress, done, failed, aborted)."
     ]
   },
   {
