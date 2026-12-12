@@ -2,6 +2,8 @@
 
 ## Local Validation Loop
 
+Use Node.js 22.12 or newer for development: the test toolchain (vite, rolldown) needs it. The published package itself still runs on Node.js 22+.
+
 ```bash
 npm ci
 npm run typecheck
