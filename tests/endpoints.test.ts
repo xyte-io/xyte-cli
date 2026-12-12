@@ -231,6 +231,7 @@ describe('public endpoint catalog', () => {
       expect(endpoints.find((item) => item.key === key)?.notes?.join(' ')).toContain(
         'merged_effective_status_updated_at (nullable string)'
       );
+      expect(endpoints.find((item) => item.key === key)?.notes?.join(' ')).toContain('model.release_stage: alpha|beta|public');
     }
 
     for (const key of [
@@ -334,6 +335,8 @@ describe('public endpoint catalog', () => {
     expect(getModel?.queryParams).toEqual([]);
     expect(getModel?.sourceFile).toBe('https://docs.xyte.io/reference/get-model');
     expect(getModel?.notes?.join(' ')).toContain('parameters[].name');
+    expect(getModel?.notes?.join(' ')).toContain('release_stage: alpha|beta|public on the model and on each commands[] entry');
+    expect(getModels?.notes?.join(' ')).toContain('release_stage is the stage, not the published flag');
   });
 
   it('includes organization note endpoint metadata', () => {
