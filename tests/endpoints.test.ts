@@ -220,6 +220,7 @@ describe('public endpoint catalog', () => {
       expect(endpoints.find((item) => item.key === key)?.notes?.join(' ')).toContain(
         'merged_effective_status_updated_at (nullable string)'
       );
+      expect(endpoints.find((item) => item.key === key)?.notes?.join(' ')).toContain('model.release_stage: alpha|beta|public');
     }
 
     for (const key of [
@@ -323,6 +324,8 @@ describe('public endpoint catalog', () => {
     expect(getModel?.queryParams).toEqual([]);
     expect(getModel?.sourceFile).toBe('https://docs.xyte.io/reference/get-model');
     expect(getModel?.notes?.join(' ')).toContain('parameters[].name');
+    expect(getModel?.notes?.join(' ')).toContain('release_stage: alpha|beta|public on the model and on each commands[] entry');
+    expect(getModels?.notes?.join(' ')).toContain('release_stage is the stage, not the published flag');
   });
 
   it('includes organization note endpoint metadata', () => {
@@ -558,6 +561,22 @@ describe('public endpoint catalog', () => {
       expect(notes.some((note) => note.includes('approved_by'))).toBe(true);
     }
   );
+
+  it.each([
+    'partner.orders.getOrders',
+    'partner.orders.getOrder',
+    'partner.orders.approveOrder',
+    'partner.products.getProducts',
+    'partner.products.getProduct'
+  ])('notes the store_department field on %s', (key) => {
+    const notes = endpoints.find((item) => item.key === key)?.notes ?? [];
+    expect(notes.some((note) => note.includes('store_department'))).toBe(true);
+  });
+
+  it('notes that getStoreSettings returns the store defaults a department can override', () => {
+    const notes = endpoints.find((item) => item.key === 'partner.storeSettings.getStoreSettings')?.notes ?? [];
+    expect(notes.some((note) => note.includes('store defaults') && note.includes('store_department'))).toBe(true);
+  });
 
   it.each(['partner.payments.getPayments', 'partner.payments.getPayment'])(
     'notes that %s totals are the partner share, not the buyer charge',
