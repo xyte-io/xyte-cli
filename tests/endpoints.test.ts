@@ -573,6 +573,14 @@ describe('public endpoint catalog', () => {
     expect(notes.some((note) => note.includes('store_department'))).toBe(true);
   });
 
+  it('notes the source field on partner getCommands', () => {
+    const notes = endpoints.find((item) => item.key === 'partner.devices.getCommands')?.notes?.join(' ') ?? '';
+    expect(notes).toContain('source (nullable string)');
+    for (const value of ['ui', 'api', 'schedule', 'support_ticket', 'ai', 'system']) {
+      expect(notes).toContain(`${value} (`);
+    }
+  });
+
   it('notes that getStoreSettings returns the store defaults a department can override', () => {
     const notes = endpoints.find((item) => item.key === 'partner.storeSettings.getStoreSettings')?.notes ?? [];
     expect(notes.some((note) => note.includes('store defaults') && note.includes('store_department'))).toBe(true);
