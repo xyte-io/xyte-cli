@@ -1825,7 +1825,7 @@
       "Docs category: /branches/1/categories/reference/Partner Core API",
       "Docs parent: /branches/1/reference/device",
       "Docs raw path params: device_id",
-      "Response includes source (nullable string) on each command: how it was sent, one of ui (the portal), api (the Organization API, including integrations, API clients and MCP), schedule (a command schedule), support_ticket (partner support, from a ticket), ai (the AI Teammate) or system (sent by Xyte itself, e.g. an Edge update). Null when not recorded, for commands sent before the field existed. The list may grow: accept unknown values."
+      "Response includes source (nullable string) on each command: how it was sent, one of ui (the portal), api (the Organization API, including integrations, API clients and MCP), schedule (the recurring command schedule feature; a one-off command sent for later keeps the source of whoever sent it), support_ticket (partner support, from a ticket), ai (the AI Teammate) or system (sent by Xyte itself, e.g. an Edge update). Null when not recorded, for commands sent before the field existed. The list may grow: accept unknown values."
     ]
   },
   {
