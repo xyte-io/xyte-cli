@@ -104,10 +104,11 @@ function buildSuggestedCommands(
         `Review ${primaryPath}.`,
         'Preflight gate: for each device_id, run organization.devices.getDevice, then organization.models.getModel with the returned model.id.',
         'Choose command names only from model commands[].name or friendly names only from commands[].friendly_name.',
-        'Fill extra_params only from commands[].custom_fields[].name and provide file_id when commands[].with_file is true.'
+        'Fill extra_params only from commands[].custom_fields[].name and provide file_id when commands[].with_file is true.',
+        'To verify, match the command id from sendCommand: getCommands lists oldest first, so follow has_next_page to the last page.'
       ].join(' '),
       apply: `xyte-cli api call organization.commands.sendCommand --tenant ${tenant} --path-json '{"device_id":"<device_id>"}' --body-json '{"command":"<commands[].name>","extra_params":{}}'`,
-      verify: `xyte-cli api call organization.commands.getCommands --tenant ${tenant} --path-json '{"device_id":"<device_id>"}' --query-json '{"page":1,"per_page":20}'`
+      verify: `xyte-cli api call organization.commands.getCommands --tenant ${tenant} --path-json '{"device_id":"<device_id>"}' --query-json '{"page":1,"per_page":500}'`
     };
   }
 
