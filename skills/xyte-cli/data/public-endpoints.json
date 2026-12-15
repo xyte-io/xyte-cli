@@ -2100,7 +2100,8 @@
       "Creates the tag on first use; tag names are case-insensitive; up to 50 tags per organization. Response id is the organization_tag_id for createCoupon.",
       "Tags cannot be deleted, only removed from organizations. A tag added with an API key shows no \"added by\" person in the Partner portal.",
       "Adding a tag that is already attached returns 200 with that tag and its existing note unchanged; the sent note is not saved. To give a tag a coupon, create the coupon before adding the tag to the other organizations (a new tag needs one organization first to get its id).",
-      "Body: note is optional, up to 1000 characters (422 if longer or not a string). To change the note of an attached tag, use updateOrganizationTag."
+      "Body: note is optional, up to 1000 characters (422 if longer or not a string). To change the note of an attached tag, use updateOrganizationTag.",
+      "Response coupons is the same list as getOrganizations: empty when the organization is not store_visible or without the Store plan feature."
     ]
   },
   {
@@ -2174,7 +2175,8 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
       "Brand partner API keys are read-only (403).",
-      "Body: note is required, up to 1000 characters; null or \"\" clears it. Changes the note on this organization only. 404 if the tag is not attached."
+      "Body: note is required, up to 1000 characters; null or \"\" clears it. Changes the note on this organization only. 404 if the tag is not attached.",
+      "Response coupons is the same list as getOrganizations: empty when the organization is not store_visible or without the Store plan feature."
     ]
   },
   {
@@ -2222,7 +2224,8 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Organizations/Get Organizations.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "name is a case-insensitive substring; tag is an exact partner tag name, case-insensitive. Ordered by name. per_page is optional, 1-500, default 100 (422 otherwise). To find a customer, filter by name instead of paging."
+      "name is a case-insensitive substring; tag is an exact partner tag name, case-insensitive. Ordered by name. per_page is optional, 1-500, default 100 (422 otherwise). To find a customer, filter by name instead of paging.",
+      "coupons lists the partner's coupons reaching each organization: source tag (through one of its tags) or code (redeemed by code); a coupon reached both ways is listed once, as code. Empty when the organization is not store_visible or without the Store plan feature."
     ]
   },
   {

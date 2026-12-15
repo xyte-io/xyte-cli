@@ -28,14 +28,14 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
 
 ### Upgrade notes
-- Coupons without the store coupons flag need a hub release that ships xyte-io/server#10278; older hubs still return 403 for a partner without it.
+- Coupons without the store coupons flag need a hub release that ships xyte-io/server#10278; older hubs still return 403 for a partner without it and leave the `coupons` lists of `partner.organizationTags.*` and `partner.organizations.getOrganizations` (and `coupons_removed`) empty.
 - The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
 - `store_department` on partner orders and products needs a hub release that serves it (xyte-io/server#9984); older hubs omit the field.
 - `merged_effective_status_updated_at` needs a hub release that serves it; older hubs omit the field.
 - The oldest-first `getCommands` order needs a hub release that ships xyte-io/server#10075 (partner) and #10076 (organization); older hubs return commands in no fixed order.
 - `release_stage` needs a hub release that serves it (xyte-io/server#9965); older hubs omit the field.
-- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order).
+- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order, the coupon and organization tag `coupons` notes).
 
 ## [0.17.0] - 2026-11-24
 
