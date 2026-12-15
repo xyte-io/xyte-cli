@@ -66,7 +66,7 @@ Derived from the bundled public endpoint spec.
 | `partner.products.getProducts` | `page`, `per_page`, `archived`, `type` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first. Products other partners share with you are not listed. Each product has `store_department`: `{id, name}` of the department it is assigned to (applies only to your own listings; may be archived), or `null` (none) |
 | `partner.soldProducts.getSoldProducts` | `page`, `per_page`, `organization_id`, `order_id`, `product_id`, `redeemed` | `page`, `per_page` | `per_page` 1-500, default 100 (422 otherwise). Newest first |
 
-`partner.orders.*`, `partner.payments.*`, `partner.subscriptions.*`, `partner.products.*`, `partner.soldProducts.*`, `partner.storeListings.*`, `partner.storeSettings.*` and `partner.coupons.*` need the partner's Store plan feature (403 otherwise); `partner.coupons.*` also need store coupons enabled.
+`partner.orders.*`, `partner.payments.*`, `partner.subscriptions.*`, `partner.products.*`, `partner.soldProducts.*`, `partner.storeListings.*`, `partner.storeSettings.*` and `partner.coupons.*` need the partner's Store plan feature (403 otherwise).
 
 For the complete current query-param set, run `xyte-cli api endpoints describe <endpoint-key>` before calling.
 
@@ -268,7 +268,7 @@ xyte-cli api call partner.organizations.createOrganization \
 
 ### `partner.coupons.*`
 
-Coupons need the partner's Store plan feature and store coupons enabled (403 otherwise). A tag coupon takes `organization_tag_id` from `partner.organizationTags.*`; `store_listing_id` comes from `partner.storeListings.getStoreListings`.
+Coupons need the partner's Store plan feature (403 otherwise). A tag coupon takes `organization_tag_id` from `partner.organizationTags.*`; `store_listing_id` comes from `partner.storeListings.getStoreListings`.
 
 Body: `name` is required; send `code` and/or `organization_tag_id` (at least one); `percent` needs `percent_off` (1-100), `fixed_amount` needs `amount_off` and `currency`.
 

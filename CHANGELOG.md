@@ -20,6 +20,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.models.getModels` / `getModel` and the device responses (`getDevices`, `getDevice`, `claimDevice`) document `release_stage` (`alpha`/`beta`/`public`). `release_stage` is the stage, not the published flag. `getModels` can also list beta models when the organization has beta access, and, for lab organizations, its own vendor's unpublished models.
 
 ### Changed
+- `partner.coupons.*` no longer need store coupons enabled for the partner: the Store plan feature alone gates them (403 otherwise). The `coupons` lists of `partner.organizationTags.*` and `partner.organizations.getOrganizations` are empty only without the Store plan feature (or, for an organization, when it is not `store_visible`) (xyte-io/server#10278).
 - `organization.commands.getCommands` and `partner.devices.getCommands` document that the hub now returns commands oldest first (`created_at`, then `id`), a fixed order for paging (xyte-io/server#10075, #10076). The `util prepare` sendCommand verify hint now reads 500 per page and says to follow `has_next_page` to the newest command; `partner.devices.getCommands` lists its `page` param (fixed page size 500).
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
 
@@ -27,6 +28,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
 
 ### Upgrade notes
+- Coupons without the store coupons flag need a hub release that ships xyte-io/server#10278; older hubs still return 403 for a partner without it.
 - The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
 - `store_department` on partner orders and products needs a hub release that serves it (xyte-io/server#9984); older hubs omit the field.
