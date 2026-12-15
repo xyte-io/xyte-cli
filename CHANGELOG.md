@@ -18,9 +18,10 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.incidents.getIncidents` lists `include_suppressed` and documents each incident's `maintenance: { scheduled: { suppressed, suppressed_until, announced_at } }` block.
 - Nightly data export reads in the catalog and the `organization` client namespace: `organization.exports.getExports` lists the 7 most recent exports, newest first and `organization.exports.getExport` returns one day's gzipped NDJSON files (devices, spaces, device models, incidents, state history) with 15-minute pre-signed download URLs. They need the Data Export pricing plan feature (403 otherwise) and a hub release that serves them (xyte-io/server#9941); older hubs return 404.
 - `organization.models.getModels` / `getModel` and the device responses (`getDevices`, `getDevice`, `claimDevice`) document `release_stage` (`alpha`/`beta`/`public`). `release_stage` is the stage, not the published flag. `getModels` can also list beta models when the organization has beta access, and, for lab organizations, its own vendor's unpublished models.
-- `partner.devices.getCommands` documents the new per-command `source` field: how the command was sent, one of `ui`, `api`, `schedule`, `support_ticket`, `ai` or `system`, or `null` when not recorded (commands sent before the field existed). The list may grow; accept unknown values.
+- `partner.devices.getCommands` documents the new per-command `source` field: how the command was sent, one of `ui`, `api`, `schedule`, `support_ticket`, `ai` or `system`, or `null` when not recorded (commands sent before the field existed). `schedule` is the recurring command schedule only; a one-off command sent for later keeps its sender's source. The list may grow; accept unknown values.
 
 ### Changed
+- `organization.commands.getCommands` and `partner.devices.getCommands` document that the hub now returns commands oldest first (`created_at`, then `id`), a fixed order for paging (xyte-io/server#10075, #10076). The `util prepare` sendCommand verify hint now reads 500 per page and says to follow `has_next_page` to the newest command; `partner.devices.getCommands` lists its `page` param (fixed page size 500).
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
 
 ### Fixed
@@ -31,9 +32,10 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
 - `store_department` on partner orders and products needs a hub release that serves it (xyte-io/server#9984); older hubs omit the field.
 - `merged_effective_status_updated_at` needs a hub release that serves it; older hubs omit the field.
+- The oldest-first `getCommands` order needs a hub release that ships xyte-io/server#10075 (partner) and #10076 (organization); older hubs return commands in no fixed order.
 - `release_stage` needs a hub release that serves it (xyte-io/server#9965); older hubs omit the field.
 - The partner `getCommands` `source` field needs a hub release that serves it (xyte-io/server#10286); older hubs omit the field.
-- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, partner `getCommands` `source`).
+- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order, partner `getCommands` `source`).
 
 ## [0.17.0] - 2026-11-24
 
