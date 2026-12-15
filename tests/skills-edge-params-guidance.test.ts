@@ -48,6 +48,7 @@ describe('edge custom params docs and skill guidance', () => {
       expect(content).toContain('"page":1,"per_page":100');
       expect(content).toContain('`next_page` is null/absent');
       expect(content).toContain('connector_id');
+      expect(content).toContain('host_address');
     }
   });
 
