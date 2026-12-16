@@ -353,7 +353,8 @@
       "effective_status",
       "model_id",
       "connection_method",
-      "connector_id"
+      "connector_id",
+      "host_address"
     ],
     "authScope": "organization",
     "bodyType": "none",
@@ -364,7 +365,7 @@
       "Docs category: /branches/2.0/categories/reference/API Access",
       "Docs parent: /branches/2.0/reference/devices-2",
       "Paginated response includes items plus next_page (null/absent on the last page). Docs previously described has_next_page and were corrected to next_page. page starts at 1; per_page defaults to 100 and values above 100 are rejected.",
-      "Filters combine with AND: name is a case-insensitive substring match; status is one or more of online, offline, unavailable, error; effective_status is one or more of ok, warning, error, offline, disconnected, never_seen; model_id is a device model UUID; connection_method is one of native, c2c, edge; connector_id is the UUID of a C2C integration or edge (a device's connector.id). Pass multi-value status/effective_status as a comma-separated string, e.g. {\"status\":\"online,error\"}. Status filters can trail the live status by up to a minute, so a returned device's status may not match the filter yet.",
+      "Filters combine with AND: name is a case-insensitive substring match; status is one or more of online, offline, unavailable, error; effective_status is one or more of ok, warning, error, offline, disconnected, never_seen; model_id is a device model UUID; connection_method is one of native, c2c, edge; connector_id is the UUID of a C2C integration or edge (a device's connector.id); host_address is an exact, case-insensitive match on the device's host_address (IP or hostname), surrounding whitespace ignored, so 10.0.0.1 does not match 10.0.0.10, and blank means no filter; host_address takes a single value and is never rejected, so a list or non-matching value returns an empty page. Pass multi-value status/effective_status as a comma-separated string, e.g. {\"status\":\"online,error\"}. Status filters can trail the live status by up to a minute, so a returned device's status may not match the filter yet.",
       "Any other query parameter returns 422 Unsupported query parameter(s). Invalid enum values or non-UUID model_id/connector_id return 422.",
       "Response includes effective_status (nullable string): one of ok, warning, error, offline, disconnected, never_seen. Computed device status reflecting incident priority, connectivity, telemetry-seen state, and raw device status.",
       "Response includes merged_effective_status (nullable string): same values as effective_status. In a merged device group the primary holds the rollup of the whole group; every other device mirrors its own effective_status.",
@@ -1828,7 +1829,8 @@
       "Docs parent: /branches/1/reference/device",
       "Docs raw path params: device_id",
       "Commands are returned oldest first (created_at, then id), a fixed order. Pages are offsets into that order: a command deleted while you page, or, with a status filter, one whose status changes, shifts later pages, so a command can be skipped or repeated.",
-      "page defaults to 1 with a fixed page size of 500; there is no per_page. status is a single value (scheduled, pending, in_progress, done, failed, aborted)."
+      "page defaults to 1 with a fixed page size of 500; there is no per_page. status is a single value (scheduled, pending, in_progress, done, failed, aborted).",
+      "Response includes source (nullable string) on each command: how it was sent, one of ui (the portal), api (the Organization API, including integrations, API clients and MCP), schedule (sent by a command schedule, recurring or one-time; a command sent with scheduled_at keeps the source of whoever sent it), support_ticket (partner support, from a ticket), ai (the AI Teammate) or system (sent by Xyte itself, e.g. an Edge update). Null when not recorded, for commands sent before the field existed. The list may grow: accept unknown values."
     ]
   },
   {
