@@ -19,6 +19,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.devices.getDevices` lists the hub's `host_address` filter: devices whose `host_address` (IP or hostname) equals the value, case-insensitive, surrounding spaces ignored (`10.0.0.1` does not match `10.0.0.10`); blank means no filter. It combines with the other filters, e.g. `--query-json '{"host_address":"10.0.0.5"}'`.
 - Nightly data export reads in the catalog and the `organization` client namespace: `organization.exports.getExports` lists the 7 most recent exports, newest first and `organization.exports.getExport` returns one day's gzipped NDJSON files (devices, spaces, device models, incidents, state history) with 15-minute pre-signed download URLs. They need the Data Export pricing plan feature (403 otherwise) and a hub release that serves them (xyte-io/server#9941); older hubs return 404.
 - `organization.models.getModels` / `getModel` and the device responses (`getDevices`, `getDevice`, `claimDevice`) document `release_stage` (`alpha`/`beta`/`public`). `release_stage` is the stage, not the published flag. `getModels` can also list beta models when the organization has beta access, and, for lab organizations, its own vendor's unpublished models.
+- `partner.devices.getCommands` documents the new per-command `source` field: how the command was sent, one of `ui`, `api`, `schedule`, `support_ticket`, `ai` or `system`, or `null` when not recorded (commands sent before the field existed). `schedule` means a command schedule (recurring or one-time); a command sent with `scheduled_at` keeps its sender's source. The list may grow; accept unknown values.
 
 ### Changed
 - `organization.commands.getCommands` and `partner.devices.getCommands` document that the hub now returns commands oldest first (`created_at`, then `id`), a fixed order for paging (xyte-io/server#10075, #10076). The `util prepare` sendCommand verify hint now reads 500 per page and says to follow `has_next_page` to the newest command; `partner.devices.getCommands` lists its `page` param (fixed page size 500).
@@ -34,8 +35,9 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `merged_effective_status_updated_at` needs a hub release that serves it; older hubs omit the field.
 - The oldest-first `getCommands` order needs a hub release that ships xyte-io/server#10075 (partner) and #10076 (organization); older hubs return commands in no fixed order.
 - `release_stage` needs a hub release that serves it (xyte-io/server#9965); older hubs omit the field.
+- The partner `getCommands` `source` field needs a hub release that serves it (xyte-io/server#10286); older hubs omit the field.
 - The `getDevices` `host_address` filter needs a hub release that serves it (xyte-io/server#10225); older hubs reject it with `422 Unsupported query parameter(s)`.
-- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order, `host_address`).
+- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order, partner `getCommands` `source`, `host_address`).
 
 ## [0.17.0] - 2026-11-24
 
