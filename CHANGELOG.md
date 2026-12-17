@@ -29,6 +29,9 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 ### Fixed
 - `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
 
+### Security
+- `cross-spawn` now requires `^7.1.2` (was `^7.0.6`), which fixes a Windows command injection when spawning batch files (GHSA-ghv9-86vm-4v8m, critical). Dev dependencies (vitest, eslint, typescript-eslint and their transitive packages) are updated so `npm audit` reports no advisories.
+
 ### Upgrade notes
 - Coupons without the store coupons flag need a hub release that ships xyte-io/server#10278; older hubs still return 403 for a partner without it and leave the `coupons` lists of `partner.organizationTags.*` and `partner.organizations.getOrganizations` (and `coupons_removed`) empty.
 - The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
