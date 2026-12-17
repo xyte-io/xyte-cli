@@ -1693,7 +1693,7 @@
     "bodyExample": "{\n  \"name\": \"Gold 10\",\n  \"discount_type\": \"fixed_amount\",\n  \"amount_off\": 12.34,\n  \"currency\": \"USD\",\n  \"organization_tag_id\": \"....-d75e0abec7d2\",\n  \"store_listing_id\": \"....-c3\",\n  \"starts_at\": \"2026-03-01T00:00:00Z\",\n  \"ends_at\": \"2026-03-31T23:59:59.999Z\",\n  \"active\": true\n}",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
+      "Requires the Store plan feature (403 otherwise).",
       "Brand partner API keys are read-only (403).",
       "Body: name required; code and/or organization_tag_id (at least one); discount_type percent needs percent_off (1-100), fixed_amount needs amount_off (major units) and currency; store_listing_id optional (omitted = whole store); active defaults to true.",
       "\"Valid through Dec 31\" is ends_at = the last millisecond of that day in the user's time zone (e.g. 2026-12-31T23:59:59.999-05:00), which is what the portal stores; ends_at is exclusive. Ask for the time zone if unknown. starts_at and ends_at need a time-zone offset (Z or +hh:mm), else 422.",
@@ -1720,7 +1720,7 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Coupons/Delete Coupon.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
+      "Requires the Store plan feature (403 otherwise).",
       "Brand partner API keys are read-only (403).",
       "A coupon used in orders cannot be deleted (403); set active false with updateCoupon instead."
     ]
@@ -1745,7 +1745,7 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Coupons/Get Coupons.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
+      "Requires the Store plan feature (403 otherwise).",
       "per_page is optional, 1-500, default 100 (422 otherwise). Newest first."
     ]
   },
@@ -1769,7 +1769,7 @@
     "bodyExample": "{\n  \"name\": \"Gold 15\",\n  \"percent_off\": 15,\n  \"ends_at\": null,\n  \"active\": false\n}",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "Requires the Store plan feature and store coupons enabled for the partner (403 otherwise).",
+      "Requires the Store plan feature (403 otherwise).",
       "Brand partner API keys are read-only (403).",
       "Only sent fields change; null clears an optional field (e.g. code, store_listing_id = whole store, starts_at, ends_at). active cannot be null (422).",
       "amount_off without currency is in the coupon's currency; currency without amount_off keeps the number and changes the currency (5 USD becomes 5 JPY), so send amount_off too when it should change or does not fit the new currency's decimals.",
@@ -2102,7 +2102,8 @@
       "Creates the tag on first use; tag names are case-insensitive; up to 50 tags per organization. Response id is the organization_tag_id for createCoupon.",
       "Tags cannot be deleted, only removed from organizations. A tag added with an API key shows no \"added by\" person in the Partner portal.",
       "Adding a tag that is already attached returns 200 with that tag and its existing note unchanged; the sent note is not saved. To give a tag a coupon, create the coupon before adding the tag to the other organizations (a new tag needs one organization first to get its id).",
-      "Body: note is optional, up to 1000 characters (422 if longer or not a string). To change the note of an attached tag, use updateOrganizationTag."
+      "Body: note is optional, up to 1000 characters (422 if longer or not a string). To change the note of an attached tag, use updateOrganizationTag.",
+      "Response coupons is the same list as getOrganizations: empty when the organization is not store_visible or without the Store plan feature."
     ]
   },
   {
@@ -2126,7 +2127,7 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
       "per_page is optional, 1-500, default 100 (422 otherwise). Tags cannot be deleted; remove them from each organization instead.",
-      "organizations_count counts only organizations visible to the partner. coupons lists the partner's coupons handed out by the tag (empty without the Store plan feature or store coupons)."
+      "organizations_count counts only organizations visible to the partner. coupons lists the partner's coupons handed out by the tag (empty without the Store plan feature)."
     ]
   },
   {
@@ -2151,7 +2152,7 @@
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
       "Brand partner API keys are read-only (403).",
       "The tag itself stays; tags cannot be deleted.",
-      "Response coupons_removed lists the coupons the organization lost through this tag (not ones still reached through another tag or redeemed by code); empty without the Store plan feature or store coupons, or when the organization is not store_visible. 404 if the tag is not attached (including a second remove)."
+      "Response coupons_removed lists the coupons the organization lost through this tag (not ones still reached through another tag or redeemed by code); empty without the Store plan feature, or when the organization is not store_visible. 404 if the tag is not attached (including a second remove)."
     ]
   },
   {
@@ -2176,7 +2177,8 @@
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9927.",
       "Brand partner API keys are read-only (403).",
-      "Body: note is required, up to 1000 characters; null or \"\" clears it. Changes the note on this organization only. 404 if the tag is not attached."
+      "Body: note is required, up to 1000 characters; null or \"\" clears it. Changes the note on this organization only. 404 if the tag is not attached.",
+      "Response coupons is the same list as getOrganizations: empty when the organization is not store_visible or without the Store plan feature."
     ]
   },
   {
@@ -2224,7 +2226,8 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Partner API/Organizations/Get Organizations.bru",
     "notes": [
       "dev.xyte.io page pending; endpoint added by xyte-io/server#9869 and #9870.",
-      "name is a case-insensitive substring; tag is an exact partner tag name, case-insensitive. Ordered by name. per_page is optional, 1-500, default 100 (422 otherwise). To find a customer, filter by name instead of paging."
+      "name is a case-insensitive substring; tag is an exact partner tag name, case-insensitive. Ordered by name. per_page is optional, 1-500, default 100 (422 otherwise). To find a customer, filter by name instead of paging.",
+      "coupons lists the partner's coupons reaching each organization: source tag (through one of its tags) or code (redeemed by code); a coupon reached both ways is listed once, as code. Empty when the organization is not store_visible or without the Store plan feature."
     ]
   },
   {

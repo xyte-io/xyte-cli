@@ -22,6 +22,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `partner.devices.getCommands` documents the new per-command `source` field: how the command was sent, one of `ui`, `api`, `schedule`, `support_ticket`, `ai` or `system`, or `null` when not recorded (commands sent before the field existed). `schedule` means a command schedule (recurring or one-time); a command sent with `scheduled_at` keeps its sender's source. The list may grow; accept unknown values.
 
 ### Changed
+- `partner.coupons.*` no longer need store coupons enabled for the partner: the Store plan feature alone gates them (403 otherwise). The `coupons` lists of `partner.organizationTags.*` and `partner.organizations.getOrganizations` are empty only without the Store plan feature (or, for an organization, when it is not `store_visible`) (xyte-io/server#10278).
 - `organization.commands.getCommands` and `partner.devices.getCommands` document that the hub now returns commands oldest first (`created_at`, then `id`), a fixed order for paging (xyte-io/server#10075, #10076). The `util prepare` sendCommand verify hint now reads 500 per page and says to follow `has_next_page` to the newest command; `partner.devices.getCommands` lists its `page` param (fixed page size 500).
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
 
@@ -29,6 +30,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
 
 ### Upgrade notes
+- Coupons without the store coupons flag need a hub release that ships xyte-io/server#10278; older hubs still return 403 for a partner without it and leave the `coupons` lists of `partner.organizationTags.*` and `partner.organizations.getOrganizations` (and `coupons_removed`) empty.
 - The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.
 - `store_department` on partner orders and products needs a hub release that serves it (xyte-io/server#9984); older hubs omit the field.
@@ -37,7 +39,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `release_stage` needs a hub release that serves it (xyte-io/server#9965); older hubs omit the field.
 - The partner `getCommands` `source` field needs a hub release that serves it (xyte-io/server#10286); older hubs omit the field.
 - The `getDevices` `host_address` filter needs a hub release that serves it (xyte-io/server#10225); older hubs reject it with `422 Unsupported query parameter(s)`.
-- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order, partner `getCommands` `source`, `host_address`).
+- Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order, partner `getCommands` `source`, `host_address`, the coupon and organization tag `coupons` notes).
 
 ## [0.17.0] - 2026-11-24
 
