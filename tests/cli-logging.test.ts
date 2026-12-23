@@ -33,7 +33,10 @@ describe('cli action logging', () => {
       '--tenant',
       'acme',
       '--authorization',
-      'Bearer long-secret'
+      'Bearer long-secret',
+      '--custom-parameters',
+      '{"a":"comm-1"}',
+      '--set-json={"a":1}'
     ]);
 
     expect(sanitized).toEqual([
@@ -44,7 +47,10 @@ describe('cli action logging', () => {
       '--tenant',
       'acme',
       '--authorization',
-      '[REDACTED]'
+      '[REDACTED]',
+      '--custom-parameters',
+      '[REDACTED]',
+      '--set-json=[REDACTED]'
     ]);
   });
 
@@ -414,6 +420,8 @@ describe('cli action logging', () => {
   it.each([
     ['--set-json', ['edge', 'update-params', '--device-id', 'd-1', '--set-json', '{"SNMP community":"comm-1"}', '--plan']],
     ['--set-json=', ['edge', 'update-params', '--device-id', 'd-1', '--set-json={"SNMP community":"comm-1"}', '--plan']],
+    ['--custom-parameters', ['edge', 'claim', '--proxy-id', 'p-1', '--device-ip', '10.0.0.9', '--device-model-id', 'm-1', '--space-id', '1', '--custom-parameters', '{"SNMP community":"comm-1"}', '--plan']],
+    ['--custom-parameters=', ['edge', 'claim', '--proxy-id', 'p-1', '--device-ip', '10.0.0.9', '--device-model-id', 'm-1', '--space-id', '1', '--custom-parameters={"SNMP community":"comm-1"}', '--plan']],
     ['--var custom_parameters', ['flow', 'run', 'flow.edge-claim', '--var', 'custom_parameters={"SNMP community":"comm-1"}']],
     ['--var set_json', ['flow', 'run', 'flow.edge-params-update', '--var', 'set_json={"SNMP community":"comm-1"}']],
     ['--body-json', ['api', 'call', 'organization.edge.startClaim', '--body-json', '{"custom_parameters":{"SNMP community":"comm-1"}}']]
@@ -444,7 +452,8 @@ describe('cli action logging', () => {
       .catch(() => undefined);
     process.exitCode = exitCode;
 
-    const logged = JSON.stringify(readCliActionLog({ path: logPath, event: 'command.start' }).entries);
+    const logged = readFileSync(logPath, 'utf8');
+    expect(logged).toContain('command.start');
     expect(logged).toContain('[REDACTED]');
     expect(logged).not.toContain('comm-1');
     rmSync(dir, { recursive: true, force: true });

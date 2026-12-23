@@ -508,7 +508,8 @@ describe('public endpoint catalog', () => {
     ['organization.edges.importEdgeDevices', 'POST', '/core/v1/organization/edges/:edge_id/import_devices', ['edge_id'], [], 'json', 'Edges/Import Edge Devices'],
     ['organization.asyncTasks.getAsyncTask', 'GET', '/core/v1/organization/async_tasks/:task_id', ['task_id'], [], 'none', 'Async Tasks/Get Async Task']
   ])('includes Edge management endpoint %s', (key, method, pathTemplate, pathParams, queryParams, bodyType, source) => {
-    expect(endpoints.find((item) => item.key === key)).toMatchObject({
+    const endpoint = endpoints.find((item) => item.key === key);
+    expect(endpoint).toMatchObject({
       namespace: 'organization',
       method,
       base: 'hub',
@@ -520,6 +521,7 @@ describe('public endpoint catalog', () => {
       hasBody: bodyType === 'json',
       sourceFile: `hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/${source}.bru`
     });
+    expect(endpoint?.notes).toContain('Needs a hub release that serves this endpoint (DEV-8985).');
   });
 
   it('warns that deleting an Edge can delete its devices', () => {

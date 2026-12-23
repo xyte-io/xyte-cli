@@ -15,14 +15,18 @@ const SENSITIVE_FIELDS = [
   'pwd',
   'authorization',
   'bearer',
-  'session_id',
-  'custom_parameters',
-  'set_json'
+  'session_id'
 ];
+
+// Matched whole: "setjson" is also part of names such as offset_json.
+const SENSITIVE_EXACT_FIELDS = new Set(['customparameters', 'setjson']);
 
 function isSensitiveFieldName(key: string): boolean {
   const normalized = key.replace(/[^a-z0-9]/gi, '').toLowerCase();
-  return SENSITIVE_FIELDS.some((field) => normalized.includes(field.replace(/[^a-z0-9]/gi, '')));
+  return (
+    SENSITIVE_EXACT_FIELDS.has(normalized) ||
+    SENSITIVE_FIELDS.some((field) => normalized.includes(field.replace(/[^a-z0-9]/gi, '')))
+  );
 }
 
 function redactValueToken(value: string): string {
@@ -44,7 +48,8 @@ export function redactSensitiveText(input: string): string {
     (_match, prefix, quoteStart, _value: string, quoteEnd) => `${prefix}${quoteStart}${REDACTED}${quoteEnd}`
   );
 
-  // Edge device credentials under free-form labels: mask everything after the key rather than parse the JSON.
+  // Edge device credentials under free-form labels: mask everything after the key, later
+  // lines too (the JSON may be pretty-printed), rather than parse it.
   // An unquoted key followed by a colon counts only before a JSON value, so prose such as "custom_parameters: required" stays.
   output = output.replace(
     /((?:custom_?parameters|set_?json)(?:\\*["']\s*[:=]|\s*=|\s*:(?=\s*\\*["'{[]))\s*)\S[\s\S]*/i,

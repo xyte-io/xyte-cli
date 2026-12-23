@@ -580,7 +580,7 @@
       "Tests a device's credentials from the Edge before the device is claimed: the Edge makes one real login attempt on the device. Not every device model supports it.",
       "Async endpoint: returns { \"status\": \"pending\" }; poll organization.edge.getCredentialsCheckStatus. Repeating the call with the same values while a check is pending makes no second attempt.",
       "proxy_id, device_model_id, device_ip and space_id are required. custom_parameters holds the model's credentials, as in organization.edge.startClaim: do not paste them into shared logs or tickets.",
-      "403 until Xyte enables the credentials check for the account. 422 when the Edge is offline or custom_parameters has an unknown key or invalid value."
+      "403 until Xyte enables the credentials check for the account. 400 when a check with other values is already pending for this device, the model has no credentials check, proxy_id is unknown, or the space is unknown or under another customer. 422 when the Edge is offline or custom_parameters has an unknown key or invalid value."
     ]
   },
   {
@@ -701,7 +701,7 @@
       "Needs a hub release that serves this endpoint (DEV-8985).",
       "Destructive: with delete_devices=true every device behind the Edge is deleted with it for good, including history, child devices and merged devices. Pass it only after explicit user approval; to keep the devices, move them first with organization.edges.moveEdgeDevices.",
       "Without delete_devices=true, an Edge that still has devices is not deleted: 422 with the device count. The Edge's own agent device is always deleted with the Edge.",
-      "Returns { \"success\": true }, also for an Edge that does not exist; devices are deleted in the background. 422 while a device move involving this Edge is still running."
+      "Returns { \"success\": true }, also for an Edge that does not exist; devices are deleted in the background. 422 while a device move involving this Edge, or another request deleting it, is still running."
     ]
   },
   {
@@ -795,7 +795,7 @@
     "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Get Edge Devices Export.bru",
     "notes": [
       "Needs a hub release that serves this endpoint (DEV-8985).",
-      "Returns { edge_name, exported_at, device_count, csv }; csv is the file content organization.edges.importEdgeDevices reads. Child devices, the Edge's own agent device and custom_parameters values are left out."
+      "Returns { edge_name, exported_at, device_count, csv }; csv is the file content organization.edges.importEdgeDevices reads. Child devices, the Edge's own agent device, devices still being set up or being deleted, and custom_parameters values are left out. Each call is recorded in the audit log."
     ]
   },
   {
@@ -820,7 +820,7 @@
       "Needs a hub release that serves this endpoint (DEV-8985).",
       "csv (required) is the file's content, at most 350 devices; the Device Model ID column is required. A row whose Device ID is on another Edge of the same customer moves that device here; any other row claims a new device. space_id (optional) overrides every row's space.",
       "Returns { results: [{ index, name, ip, status, note, error }] } with 200 even when rows failed; status is claimed, moved, skipped or failed. Claims finish in the background: poll organization.edge.getClaimStatus. Claimed devices start without credentials; set custom_parameters afterwards.",
-      "The hub processes the file within the request, but the CLI stops waiting after 15 seconds while the hub may still finish: split large files, and after a timeout check organization.edges.getEdgeDevicesExport before sending the file again.",
+      "The hub processes the file within the request, but the CLI stops waiting after 15 seconds (not configurable; typed-client callers can pass timeoutMs) while the hub may still finish: split large files. After a timeout, organization.edges.getEdgeDevicesExport shows a claimed device only once its setup finishes; poll organization.edge.getClaimStatus for the others. Sending the file again skips rows already on the Edge or still being claimed.",
       "422 while a device move involving this Edge is still running. 422 \"Moving devices between Edges is not available yet. Try again later.\" until the hub turns device moves on."
     ]
   },

@@ -57,6 +57,20 @@ describe('redaction utility', () => {
     expect(redactSensitiveText(input)).toBe(expected);
   });
 
+  it('masks everything after the first Edge parameter key, later lines included', () => {
+    expect(redactSensitiveText('custom_parameters={"a":"x-1"} request_id=r-1 set_json={"b":"y-1"}')).toBe(
+      'custom_parameters=[REDACTED]'
+    );
+    expect(redactSensitiveText('{\n  "custom_parameters": {\n    "PIN": "x-1"\n  }\n}')).toBe(
+      '{\n  "custom_parameters": [REDACTED]'
+    );
+  });
+
+  it('keeps fields whose name only contains an Edge parameter key', () => {
+    const data = { offset_json: '1', custom_parameters_schema: 'v1' };
+    expect(redactSensitiveData(data)).toEqual(data);
+  });
+
   it.each([
     'custom_parameters must be a JSON object.',
     'set_json is required.',

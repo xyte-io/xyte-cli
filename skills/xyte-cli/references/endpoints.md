@@ -52,8 +52,6 @@ Derived from the bundled public endpoint spec.
 | `organization.notes.getDeviceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes for one device; path `device_id` |
 | `organization.notes.getSpaceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes for one space; path `space_id` |
 | `organization.edges.getEdges` | `page`, `per_page` | `page`, `per_page` | Paginated Edge records. `id` is what other endpoints take as `edge_id` or `proxy_id`; `name` is the Edge ID the agent reports |
-| `organization.edges.deleteEdge` | `delete_devices` | none | `delete_devices=true` deletes every device behind the Edge for good; see below |
-| `organization.edge.getCredentialsCheckStatus` | `proxy_id`, `device_ip` | none | Both required |
 | `organization.groups.getGroups` | `page`, `per_page` | `page`, `per_page` | Paginated team access groups |
 | `organization.users.getUsers` | `page`, `per_page` | `page`, `per_page` | Paginated active users |
 | `organization.models.getModels` | `page`, `per_page`, `search`, `edge_only` | `page`, `per_page` | Use `edge_only=true` for Edge model discovery and custom parameter labels. Items carry `release_stage` (`alpha`/`beta`/`public`): published models from visible partners, plus beta models with beta access and, for lab organizations, the vendor's own unpublished models; `release_stage` is the stage, not the published flag |
@@ -253,11 +251,11 @@ xyte-cli api call organization.maintenanceSchedules.deleteMaintenanceSchedule \
 
 ### `organization.edges.*` (Edge management)
 
-`getEdges` and `getEdgeDevicesExport` are reads. Every other call changes data as soon as it is sent: `api call` has no plan mode, so run them only after explicit user approval.
+`organization.edges.getEdges`, `organization.edges.getEdgeDevicesExport` and `organization.asyncTasks.getAsyncTask` are reads. Every other `organization.edges.*` call changes data as soon as it is sent: `api call` has no plan mode, so run them only after explicit user approval.
 
-- **`deleteEdge` with `delete_devices=true` deletes every device behind the Edge for good.** Call it without `delete_devices` first: an Edge that still has devices is refused with 422 and the device count. Show that count to the user and get approval for deleting those devices, or move them first with `moveEdgeDevices`.
+- **`deleteEdge` with `delete_devices=true` deletes every device behind the Edge for good.** Once the user approved deleting the Edge, call it without `delete_devices` first: an Edge without devices is deleted at once, and one that still has devices is refused with 422 and the device count. Show that count to the user and get approval for deleting those devices, or move them first with `moveEdgeDevices`.
 - `moveEdgeDevices` without `device_ids` moves every device of the Edge. It returns a `task_id`; poll `organization.asyncTasks.getAsyncTask` until `status` is `done` or `error`, and check `failed` on a `done` task. Tasks return 404 three hours after their last update.
-- `importEdgeDevices` reads the `csv` that `getEdgeDevicesExport` returns (at most 350 devices) and answers 200 with one result per row: check each `status`. The CLI stops waiting after 15 seconds while the hub may still finish, so split large files, and after a timeout check `getEdgeDevicesExport` before sending the file again.
+- `importEdgeDevices` reads the `csv` that `getEdgeDevicesExport` returns (at most 350 devices) and answers 200 with one result per row: check each `status`. `claimed` means the claim started: poll `organization.edge.getClaimStatus`. The export leaves out `custom_parameters`, so claimed devices start without credentials: set them afterwards. The CLI stops waiting after 15 seconds while the hub may still finish, so split large files. After a timeout, `getEdgeDevicesExport` shows a claimed device only once its setup finishes; sending the file again skips rows already on the Edge or still being claimed.
 - `replaceEdge` disconnects the old agent. `checkEdgeStatus` marks the devices behind an offline Edge as unavailable.
 
 ```bash
@@ -420,6 +418,8 @@ Verified raw route mapping:
 - `organization.edge.getClaimStatus` -> `GET /core/v1/organization/edges/devices/get_claim_status`
 - `organization.edge.startPing` -> `POST /core/v1/organization/edges/devices/start_ping`
 - `organization.edge.getPingStatus` -> `GET /core/v1/organization/edges/devices/get_ping_status`
+- `organization.edge.startCredentialsCheck` -> `POST /core/v1/organization/edges/devices/start_credentials_check`
+- `organization.edge.getCredentialsCheckStatus` -> `GET /core/v1/organization/edges/devices/get_credentials_check_status`
 
 ### `organization.edge.startClaim` + `organization.edge.getClaimStatus`
 
@@ -456,7 +456,7 @@ xyte-cli api call organization.edge.getPingStatus \
 
 ### `organization.edge.startCredentialsCheck` + `organization.edge.getCredentialsCheckStatus`
 
-Makes one real login attempt on the device from the Edge, before a claim. Raw calls only (no `edge` command); 403 until Xyte enables it for the account. Poll until `status` is `done` (`result`: `accepted`, `rejected`, `not_attempted`) or `error`; results are kept for 5 minutes.
+Makes one real login attempt on the device from the Edge, before a claim. Raw calls only (no `edge` command); 403 until Xyte enables it for the account. The start returns `{"status":"pending"}`. Poll until `status` is `done` (`result`: `accepted`, `rejected`, `not_attempted`) or `error`; results are kept for 5 minutes.
 
 ```bash
 xyte-cli api call organization.edge.startCredentialsCheck \

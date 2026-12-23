@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createXyteClient } from '../src/client/create-client';
 import { HttpTransport } from '../src/http/transport';
+import * as loggerModule from '../src/observability/logger';
 import { XyteHttpError } from '../src/http/errors';
 
 describe('http transport', () => {
@@ -164,5 +166,44 @@ describe('http transport', () => {
 
     expect(response.status).toBe(204);
     expect(response.data).toBeUndefined();
+  });
+
+  it.each([
+    ['moveEdgeDevices', { target_proxy_id: 'p-2' }, 1],
+    ['importEdgeDevices', { csv: 'a,b\n' }, 1],
+    ['deleteEdge', undefined, 3]
+  ] as const)('retries %s only when it is safe to repeat', async (action, body, calls) => {
+    const fetchStub = vi.fn().mockImplementation(async () => new Response('{"error":"down"}', { status: 503 }));
+    vi.stubGlobal('fetch', fetchStub);
+    const { organization } = createXyteClient({
+      auth: { organization: 'org-key-123' },
+      hubBaseUrl: 'https://hub.example.test',
+      transport: new HttpTransport({ retryAttempts: 2, retryBackoffMs: 1 })
+    });
+
+    await expect(organization[action]({ path: { edge_id: 'e-1' }, body })).rejects.toMatchObject({ status: 503 });
+    expect(fetchStub).toHaveBeenCalledTimes(calls);
+  });
+
+  it('masks Edge device parameters in the debug log of a failed request', async () => {
+    const debug = vi.fn();
+    vi.spyOn(loggerModule, 'getLogger').mockReturnValue({ debug } as unknown as ReturnType<typeof loggerModule.getLogger>);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: 'Invalid custom_parameters: {"PIN":"comm-1"}' }), {
+          status: 422,
+          headers: { 'content-type': 'application/json' }
+        })
+      )
+    );
+
+    await expect(
+      new HttpTransport().request({ method: 'POST', url: 'https://hub.example.test/x' })
+    ).rejects.toMatchObject({ status: 422 });
+
+    const logged = JSON.stringify(debug.mock.calls);
+    expect(logged).toContain('[REDACTED]');
+    expect(logged).not.toContain('comm-1');
   });
 });
