@@ -51,7 +51,7 @@ Derived from the bundled public endpoint spec.
 | `organization.notes.getAllSpaceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes across all spaces |
 | `organization.notes.getDeviceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes for one device; path `device_id` |
 | `organization.notes.getSpaceNotes` | `page`, `per_page` | `page`, `per_page` | Paginated notes for one space; path `space_id` |
-| `organization.edges.getEdges` | `page`, `per_page` | `page`, `per_page` | Paginated Edge records |
+| `organization.edges.getEdges` | `page`, `per_page` | `page`, `per_page` | Paginated Edge records. `id` is what other endpoints take as `edge_id` or `proxy_id`; `name` is the Edge ID the agent reports |
 | `organization.groups.getGroups` | `page`, `per_page` | `page`, `per_page` | Paginated team access groups |
 | `organization.users.getUsers` | `page`, `per_page` | `page`, `per_page` | Paginated active users |
 | `organization.models.getModels` | `page`, `per_page`, `search`, `edge_only` | `page`, `per_page` | Use `edge_only=true` for Edge model discovery and custom parameter labels. Items carry `release_stage` (`alpha`/`beta`/`public`): published models from visible partners, plus beta models with beta access and, for lab organizations, the vendor's own unpublished models; `release_stage` is the stage, not the published flag |
@@ -249,6 +249,36 @@ xyte-cli api call organization.maintenanceSchedules.deleteMaintenanceSchedule \
   --path-json '{"id":"<schedule-id>"}'
 ```
 
+### `organization.edges.*` (Edge management)
+
+`organization.edges.getEdges`, `organization.edges.getEdgeDevicesExport` and `organization.asyncTasks.getAsyncTask` are reads. Every other `organization.edges.*` call changes data as soon as it is sent: `api call` has no plan mode, so run them only after explicit user approval.
+
+- **`deleteEdge` with `delete_devices=true` deletes every device behind the Edge for good.** Once the user approved deleting the Edge, call it without `delete_devices` first: an Edge without devices is deleted at once, and one that still has devices is refused with 422 and the device count. Show that count to the user and get approval for deleting those devices, or move them first with `moveEdgeDevices`.
+- `moveEdgeDevices` without `device_ids` moves every device of the Edge. It returns a `task_id`; poll `organization.asyncTasks.getAsyncTask` until `status` is `done` or `error`, and check `failed` on a `done` task. Tasks return 404 three hours after their last update.
+- `importEdgeDevices` reads the `csv` that `getEdgeDevicesExport` returns (at most 350 devices) and answers 200 with one result per row: check each `status`. `claimed` means the claim started: poll `organization.edge.getClaimStatus`. The export leaves out `custom_parameters`, so claimed devices start without credentials: set them afterwards. The CLI stops waiting after 15 seconds while the hub may still finish, so split large files. After a timeout, `getEdgeDevicesExport` shows a claimed device only once its setup finishes; sending the file again skips rows already on the Edge or still being claimed, and claims failed rows again.
+- `replaceEdge` disconnects the old agent. `checkEdgeStatus` marks the devices behind an offline Edge as unavailable.
+
+```bash
+xyte-cli api call organization.edges.deleteEdge \
+  --tenant <tenant-id> \
+  --path-json '{"edge_id":"<edge-id>"}'
+
+# Only after the user approved deleting the Edge's devices:
+xyte-cli api call organization.edges.deleteEdge \
+  --tenant <tenant-id> \
+  --path-json '{"edge_id":"<edge-id>"}' \
+  --query-json '{"delete_devices":true}'
+
+xyte-cli api call organization.edges.moveEdgeDevices \
+  --tenant <tenant-id> \
+  --path-json '{"edge_id":"<edge-id>"}' \
+  --body-json '{"target_proxy_id":"<target-edge-id>","device_ids":["<device-id>"]}'
+
+xyte-cli api call organization.asyncTasks.getAsyncTask \
+  --tenant <tenant-id> \
+  --path-json '{"task_id":"<task-id>"}'
+```
+
 ### `organization.groups.addUsers`
 
 ```bash
@@ -305,6 +335,15 @@ Organization:
 - `organization.notes.deleteDeviceNote`
 - `organization.notes.deleteSpaceNote`
 - `organization.edges.getEdges`
+- `organization.edges.createEdge`
+- `organization.edges.updateEdge`
+- `organization.edges.deleteEdge`
+- `organization.edges.replaceEdge`
+- `organization.edges.checkEdgeStatus`
+- `organization.edges.moveEdgeDevices`
+- `organization.edges.getEdgeDevicesExport`
+- `organization.edges.importEdgeDevices`
+- `organization.asyncTasks.getAsyncTask` (progress of a background task, such as `moveEdgeDevices`)
 - `organization.exports.getExports` (nightly data exports, 7 most recent, newest first)
 - `organization.exports.getExport` (one day's files with 15-minute download URLs)
 - `organization.groups.getGroups`
@@ -317,6 +356,8 @@ Organization:
 - `organization.edge.getClaimStatus`
 - `organization.edge.startPing` (edge connectivity probe — async, poll with `getPingStatus`)
 - `organization.edge.getPingStatus`
+- `organization.edge.startCredentialsCheck` (async, poll with `getCredentialsCheckStatus`)
+- `organization.edge.getCredentialsCheckStatus`
 
 Partner (brand partner API keys are read-only: any call other than `GET` or `HEAD` returns 403):
 - `partner.devices.getDevices`
@@ -377,6 +418,8 @@ Verified raw route mapping:
 - `organization.edge.getClaimStatus` -> `GET /core/v1/organization/edges/devices/get_claim_status`
 - `organization.edge.startPing` -> `POST /core/v1/organization/edges/devices/start_ping`
 - `organization.edge.getPingStatus` -> `GET /core/v1/organization/edges/devices/get_ping_status`
+- `organization.edge.startCredentialsCheck` -> `POST /core/v1/organization/edges/devices/start_credentials_check`
+- `organization.edge.getCredentialsCheckStatus` -> `GET /core/v1/organization/edges/devices/get_credentials_check_status`
 
 ### `organization.edge.startClaim` + `organization.edge.getClaimStatus`
 
@@ -407,6 +450,20 @@ xyte-cli api call organization.edge.startPing \
   --body-json '{"proxy_id":"<proxy-id>","device_ip":"192.168.1.100"}'
 
 xyte-cli api call organization.edge.getPingStatus \
+  --tenant <tenant-id> \
+  --query-json '{"proxy_id":"<proxy-id>","device_ip":"192.168.1.100"}'
+```
+
+### `organization.edge.startCredentialsCheck` + `organization.edge.getCredentialsCheckStatus`
+
+Makes one real login attempt on the device from the Edge, before a claim. Raw calls only (no `edge` command); 403 until Xyte enables it for the account. The start returns `{"status":"pending"}`. Poll until `status` is `done` (`result`: `accepted`, `rejected`, `not_attempted`) or `error`; results are kept for 5 minutes.
+
+```bash
+xyte-cli api call organization.edge.startCredentialsCheck \
+  --tenant <tenant-id> \
+  --body-json '{"proxy_id":"<proxy-id>","device_model_id":"<device-model-id>","device_ip":"192.168.1.100","space_id":<space-id>,"custom_parameters":{"<parameter-name>":"<value>"}}'
+
+xyte-cli api call organization.edge.getCredentialsCheckStatus \
   --tenant <tenant-id> \
   --query-json '{"proxy_id":"<proxy-id>","device_ip":"192.168.1.100"}'
 ```

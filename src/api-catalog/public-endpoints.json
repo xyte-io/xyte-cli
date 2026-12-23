@@ -1,5 +1,29 @@
 [
   {
+    "key": "organization.asyncTasks.getAsyncTask",
+    "namespace": "organization",
+    "group": "asyncTasks",
+    "action": "getAsyncTask",
+    "title": "Get Async Task",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/async_tasks/:task_id",
+    "pathParams": [
+      "task_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Async Tasks/Get Async Task.bru",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Progress of a background operation such as organization.edges.moveEdgeDevices: { id, status, kind, total, completed, failed, stale, started_at, error, failure_reason }.",
+      "status is in_progress, done or error. A done task can still have failed items: check failed. stale counts items that no longer applied.",
+      "A task can be read for 3 hours after its last update; after that it returns 404, whatever its outcome."
+    ]
+  },
+  {
     "key": "organization.commands.cancelCommand",
     "namespace": "organization",
     "group": "commands",
@@ -536,6 +560,54 @@
     ]
   },
   {
+    "key": "organization.edge.startCredentialsCheck",
+    "namespace": "organization",
+    "group": "edge",
+    "action": "startCredentialsCheck",
+    "title": "Start Credentials Check",
+    "method": "POST",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/devices/start_credentials_check",
+    "pathParams": [],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Devices/Start Credentials Check.bru",
+    "bodyExample": "{\n  \"proxy_id\": \"proxy-uuid\",\n  \"device_model_id\": \"model-uuid\",\n  \"device_ip\": \"192.168.1.100\",\n  \"space_id\": 10000,\n  \"custom_parameters\": {}\n}",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Tests a device's credentials from the Edge before the device is claimed: the Edge makes one real login attempt on the device. Not every device model supports it.",
+      "Async endpoint: returns { \"status\": \"pending\" }; poll organization.edge.getCredentialsCheckStatus. Repeating the call with the same values while a check is pending makes no second attempt.",
+      "proxy_id, device_model_id, device_ip and space_id are required. custom_parameters holds the model's credentials, as in organization.edge.startClaim: do not paste them into shared logs or tickets.",
+      "403 until Xyte enables the credentials check for the account. 400 when a check with other values is already pending for this device, device_model_id is not an Edge model or has no credentials check, proxy_id is missing or unknown, or the space is unknown or under another customer. 422 when device_model_id, device_ip or space_id is missing, device_ip is malformed, the Edge is offline or still being set up, or custom_parameters has an unknown key or invalid value."
+    ]
+  },
+  {
+    "key": "organization.edge.getCredentialsCheckStatus",
+    "namespace": "organization",
+    "group": "edge",
+    "action": "getCredentialsCheckStatus",
+    "title": "Get Credentials Check Status",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/devices/get_credentials_check_status",
+    "pathParams": [],
+    "queryParams": [
+      "proxy_id",
+      "device_ip"
+    ],
+    "authScope": "organization",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Devices/Get Credentials Check Status.bru",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "proxy_id and device_ip are required. Response: { \"status\": \"pending\" | \"done\" | \"error\" }; with done, result is accepted, rejected or not_attempted (device not reached). failure_reason (unreachable, port_refused, timeout) and failure_details when known.",
+      "A result is kept for 5 minutes; after that, or when no check was started, the response is an empty object."
+    ]
+  },
+  {
     "key": "organization.edges.getEdges",
     "namespace": "organization",
     "group": "edges",
@@ -556,7 +628,200 @@
     "notes": [
       "Docs page: https://docs.xyte.io/reference/get-edges",
       "Customer docs PR xyte-io/customer-docs-portal#4 documents this endpoint; server PR xyte-io/server#8732 is merged.",
-      "Returns paginated Edge records with { items, next_page }."
+      "Returns paginated Edge records with { items, next_page }.",
+      "Each Edge carries name, the Edge ID its agent reports (needs a hub release with DEV-8985); id is what other endpoints take as edge_id or proxy_id."
+    ]
+  },
+  {
+    "key": "organization.edges.createEdge",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "createEdge",
+    "title": "Create Edge",
+    "method": "POST",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges",
+    "pathParams": [],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Create Edge.bru",
+    "bodyExample": "{\n  \"name\": \"19d36591-68b6-4926-ae1c-d56c4f75ee11\",\n  \"display_name\": \"HQ Edge\",\n  \"space_id\": 10000\n}",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "name is the Edge ID the agent reports (a UUID not used by another Edge); display_name is the shown name. name, display_name and space_id are required.",
+      "Returns the Edge; status and last_sync_at are null until its first status check. 400 with error_code edge_id_taken when the Edge ID is in use."
+    ]
+  },
+  {
+    "key": "organization.edges.updateEdge",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "updateEdge",
+    "title": "Update Edge",
+    "method": "PATCH",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/:edge_id",
+    "pathParams": [
+      "edge_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Update Edge.bru",
+    "bodyExample": "{\n  \"display_name\": \"HQ Edge\"\n}",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Send only what changes. display_name also renames the Edge's agent device. name (the Edge ID, a UUID) can change only while no agent has ever connected; after that use organization.edges.replaceEdge.",
+      "400 with error_code edge_id_taken when another Edge uses the new Edge ID: nothing is saved. If the monitoring server refuses or fails the Edge ID change, a display_name sent in the same request may already be saved."
+    ]
+  },
+  {
+    "key": "organization.edges.deleteEdge",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "deleteEdge",
+    "title": "Delete Edge",
+    "method": "DELETE",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/:edge_id",
+    "pathParams": [
+      "edge_id"
+    ],
+    "queryParams": [
+      "delete_devices"
+    ],
+    "authScope": "organization",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Delete Edge.bru",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Destructive: with delete_devices=true every device behind the Edge is deleted with it for good, including history, child devices and merged devices. Pass it only after explicit user approval; to keep the devices, move them first with organization.edges.moveEdgeDevices.",
+      "Without delete_devices=true, an Edge that still has devices is not deleted: 422 with the device count. The Edge's own agent device is always deleted with the Edge.",
+      "Returns { \"success\": true }, also for an Edge that does not exist; devices are deleted in the background. 422 while a device move involving this Edge, or another request deleting it, is still running."
+    ]
+  },
+  {
+    "key": "organization.edges.replaceEdge",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "replaceEdge",
+    "title": "Replace Edge",
+    "method": "POST",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/:edge_id/replace",
+    "pathParams": [
+      "edge_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Replace Edge.bru",
+    "bodyExample": "{\n  \"name\": \"19d36591-68b6-4926-ae1c-d56c4f75ee11\"\n}",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Points the Edge at a new agent: only its Edge ID (name, an unused UUID) changes; record, devices and history stay. The old agent can no longer connect.",
+      "Returns the Edge. 400 with error_code edge_id_taken when the Edge ID is in use. 422 while a device move involving this Edge is still running."
+    ]
+  },
+  {
+    "key": "organization.edges.checkEdgeStatus",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "checkEdgeStatus",
+    "title": "Check Edge Status",
+    "method": "POST",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/:edge_id/check_status",
+    "pathParams": [
+      "edge_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Check Edge Status.bru",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Checks now whether the Edge's agent is connected and stores the result: { \"status\": \"online\" | \"offline\" }. It writes: an Edge found offline also marks the devices behind it as unavailable. Takes no body."
+    ]
+  },
+  {
+    "key": "organization.edges.moveEdgeDevices",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "moveEdgeDevices",
+    "title": "Move Edge Devices",
+    "method": "POST",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/:edge_id/move_devices",
+    "pathParams": [
+      "edge_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Move Edge Devices.bru",
+    "bodyExample": "{\n  \"target_proxy_id\": \"proxy-uuid\",\n  \"device_ids\": [\n    \"device-uuid\"\n  ],\n  \"copy_workflows\": false\n}",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Moves devices to another online Edge (target_proxy_id, required) of the same customer; ids, spaces, settings and history stay, and child devices move with their parent.",
+      "Omitting device_ids moves every device of the Edge; an empty list is refused. copy_workflows=true also copies the Edge's workflows (default false).",
+      "Async endpoint: returns 202 { task_id, status, workflows }; poll organization.asyncTasks.getAsyncTask with task_id. While it runs, both Edges refuse another move, an import, a replacement and a deletion (422).",
+      "422 \"Moving devices between Edges is not available yet. Try again later.\" until the hub turns device moves on."
+    ]
+  },
+  {
+    "key": "organization.edges.getEdgeDevicesExport",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "getEdgeDevicesExport",
+    "title": "Get Edge Devices Export",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/:edge_id/export_devices",
+    "pathParams": [
+      "edge_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Get Edge Devices Export.bru",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "Returns { edge_name, exported_at, device_count, csv }; csv is the file content organization.edges.importEdgeDevices reads. Child devices, the Edge's own agent device, devices still being set up or being deleted, and custom_parameters values are left out. Each call is recorded in the audit log."
+    ]
+  },
+  {
+    "key": "organization.edges.importEdgeDevices",
+    "namespace": "organization",
+    "group": "edges",
+    "action": "importEdgeDevices",
+    "title": "Import Edge Devices",
+    "method": "POST",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/edges/:edge_id/import_devices",
+    "pathParams": [
+      "edge_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "json",
+    "hasBody": true,
+    "sourceFile": "hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/Edges/Import Edge Devices.bru",
+    "bodyExample": "{\n  \"csv\": \"Device Name,IP ,Device Model ID\\nLobby display,10.0.0.9,model-uuid\\n\",\n  \"space_id\": 10000\n}",
+    "notes": [
+      "Needs a hub release that serves this endpoint (DEV-8985).",
+      "csv (required) is the file's content, at most 350 devices; the Device Model ID column is required. A row whose Device ID is on another Edge of the same customer moves that device here; any other row claims a new device. space_id (optional) overrides every row's space.",
+      "Returns { results: [{ index, name, ip, status, note, error }] } with 200 even when rows failed; status is claimed, moved, skipped or failed. Claims finish in the background: poll organization.edge.getClaimStatus. Claimed devices start without credentials; set custom_parameters afterwards.",
+      "The hub processes the file within the request, but the CLI stops waiting after 15 seconds (not configurable; typed-client callers can set timeoutMs in createXyteClient) while the hub may still finish: split large files. After a timeout, organization.edges.getEdgeDevicesExport shows a claimed device only once its setup finishes; poll organization.edge.getClaimStatus for the others. Sending the file again skips rows already on the Edge or still being claimed; a row whose claim failed is claimed again.",
+      "422 while a device move involving this Edge is still running. 422 \"Moving devices between Edges is not available yet. Try again later.\" until the hub turns device moves on."
     ]
   },
   {

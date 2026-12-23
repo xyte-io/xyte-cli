@@ -496,6 +496,41 @@ describe('public endpoint catalog', () => {
   });
 
   it.each([
+    ['organization.edge.startCredentialsCheck', 'POST', '/core/v1/organization/edges/devices/start_credentials_check', [], [], 'json', 'Edges/Devices/Start Credentials Check'],
+    ['organization.edge.getCredentialsCheckStatus', 'GET', '/core/v1/organization/edges/devices/get_credentials_check_status', [], ['proxy_id', 'device_ip'], 'none', 'Edges/Devices/Get Credentials Check Status'],
+    ['organization.edges.createEdge', 'POST', '/core/v1/organization/edges', [], [], 'json', 'Edges/Create Edge'],
+    ['organization.edges.updateEdge', 'PATCH', '/core/v1/organization/edges/:edge_id', ['edge_id'], [], 'json', 'Edges/Update Edge'],
+    ['organization.edges.deleteEdge', 'DELETE', '/core/v1/organization/edges/:edge_id', ['edge_id'], ['delete_devices'], 'none', 'Edges/Delete Edge'],
+    ['organization.edges.replaceEdge', 'POST', '/core/v1/organization/edges/:edge_id/replace', ['edge_id'], [], 'json', 'Edges/Replace Edge'],
+    ['organization.edges.checkEdgeStatus', 'POST', '/core/v1/organization/edges/:edge_id/check_status', ['edge_id'], [], 'none', 'Edges/Check Edge Status'],
+    ['organization.edges.moveEdgeDevices', 'POST', '/core/v1/organization/edges/:edge_id/move_devices', ['edge_id'], [], 'json', 'Edges/Move Edge Devices'],
+    ['organization.edges.getEdgeDevicesExport', 'GET', '/core/v1/organization/edges/:edge_id/export_devices', ['edge_id'], [], 'none', 'Edges/Get Edge Devices Export'],
+    ['organization.edges.importEdgeDevices', 'POST', '/core/v1/organization/edges/:edge_id/import_devices', ['edge_id'], [], 'json', 'Edges/Import Edge Devices'],
+    ['organization.asyncTasks.getAsyncTask', 'GET', '/core/v1/organization/async_tasks/:task_id', ['task_id'], [], 'none', 'Async Tasks/Get Async Task']
+  ])('includes Edge management endpoint %s', (key, method, pathTemplate, pathParams, queryParams, bodyType, source) => {
+    const endpoint = endpoints.find((item) => item.key === key);
+    expect(endpoint).toMatchObject({
+      namespace: 'organization',
+      method,
+      base: 'hub',
+      pathTemplate,
+      pathParams,
+      queryParams,
+      authScope: 'organization',
+      bodyType,
+      hasBody: bodyType === 'json',
+      sourceFile: `hub Bruno: docs/api/Xyte Public/Xyte Platform API - Documentation/Organization API/${source}.bru`
+    });
+    expect(endpoint?.notes).toContain('Needs a hub release that serves this endpoint (DEV-8985).');
+  });
+
+  it('warns that deleting an Edge can delete its devices', () => {
+    const notes = (endpoints.find((item) => item.key === 'organization.edges.deleteEdge')?.notes ?? []).join(' ');
+    expect(notes).toContain('only after explicit user approval');
+    expect(notes).toContain('422 with the device count');
+  });
+
+  it.each([
     ['organization.exports.getExports', '/core/v1/organization/exports', []],
     ['organization.exports.getExport', '/core/v1/organization/exports/:date', ['date']]
   ])('includes organization data export endpoint %s', (key, pathTemplate, pathParams) => {

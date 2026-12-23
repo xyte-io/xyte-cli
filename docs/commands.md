@@ -246,6 +246,23 @@ xyte-cli api call partner.organizations.createOrganization \
   --body-json '{"name":"Acme HQ","admin_contact_email":"admin@example.com","admin_contact_name":"Jane Doe","finance_contact_email":"finance@example.com","finance_contact_name":"Finance Team"}'
 ```
 
+Edge management (`organization.edges.*`) is available through `api call`. Writes are sent at once, with no plan mode: `deleteEdge` deletes an Edge without devices immediately, so get approval first. It refuses an Edge that still has devices (422 with the count); `delete_devices=true` deletes those devices for good, so pass it only after explicit approval:
+
+```bash
+xyte-cli api call organization.edges.deleteEdge \
+  --tenant <tenant-id> \
+  --path-json '{"edge_id":"EDGE_ID"}'
+
+xyte-cli api call organization.edges.moveEdgeDevices \
+  --tenant <tenant-id> \
+  --path-json '{"edge_id":"EDGE_ID"}' \
+  --body-json '{"target_proxy_id":"TARGET_EDGE_ID","device_ids":["DEVICE_ID"]}'
+
+xyte-cli api call organization.asyncTasks.getAsyncTask \
+  --tenant <tenant-id> \
+  --path-json '{"task_id":"TASK_ID"}'
+```
+
 Optional flow polling follows command-history pages for the one command id returned by `sendCommand` and stops at the requested timeout. It reports Xyte command queue/history status; it does not read device state. If the send is interrupted before its result is recorded, resume stops rather than risking a second send.
 
 ## Utility Pipelines, Space Import, And Device Migration

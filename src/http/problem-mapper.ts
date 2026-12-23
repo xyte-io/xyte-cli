@@ -19,7 +19,7 @@ export function toProblemDetails(error: unknown, instance?: string): ProblemDeta
   if (isCliUserError(error)) {
     return {
       type: PROBLEM_TYPE_CLI_USER_ERROR,
-      title: error.summary,
+      title: redactSensitiveText(error.summary),
       status: 400,
       detail: redactSensitiveText(error.message),
       instance,

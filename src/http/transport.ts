@@ -4,6 +4,7 @@ import { XyteHttpError } from './errors';
 import { getLogger } from '../observability/logger';
 import { withSpan } from '../observability/tracing';
 import { errorMessage } from '../utils/error-format';
+import { redactSensitiveText } from '../utils/redact';
 
 interface TransportOptions {
   timeoutMs?: number;
@@ -212,7 +213,7 @@ export class HttpTransport {
                 url: request.url,
                 attempt,
                 retryable,
-                error: errorMessage(error)
+                error: redactSensitiveText(errorMessage(error))
               },
               'HTTP request failed'
             );

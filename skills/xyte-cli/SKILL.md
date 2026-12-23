@@ -91,6 +91,7 @@ Rules:
 Edge-claim safety:
 - `edge models list`, `edge models describe`, `edge claim-status`, and `edge ping-status` are read-only.
 - `edge claim`, `edge claim-batch`, `edge update-params`, `edge update-params-batch`, and `edge ping` are mutating. Default to `--plan`; only run `--apply` after explicit user approval.
+- `organization.edges.deleteEdge` with `delete_devices=true` deletes every device behind the Edge for good. Raw `api call` has no plan mode, and an Edge without devices is deleted at once: get explicit user approval to delete the Edge, call it without `delete_devices` (422 with the device count while devices remain), then pass `delete_devices=true` only after explicit user approval of that count.
 - Use model discovery (`edge models list` / `edge models describe`) as the primary source for Edge model ids and supported `custom_parameters` labels.
 - `flow.edge-claim` and `flow.edge-claim-batch` fetch Edge models and describe `device_model_id` before the claim or batch preparation gate; if the model list is ambiguous, provide `--var device_model_id=<model-id>`.
 - After `xyte-cli util prepare --action organization.edge.startClaim`, populate the generated `organization-edge-startclaim.csv` before running `edge claim-batch --plan`.
