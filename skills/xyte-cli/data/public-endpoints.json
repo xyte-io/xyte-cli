@@ -675,7 +675,7 @@
     "notes": [
       "Needs a hub release that serves this endpoint (DEV-8985).",
       "Send only what changes. display_name also renames the Edge's agent device. name (the Edge ID, a UUID) can change only while no agent has ever connected; after that use organization.edges.replaceEdge.",
-      "400 when the new Edge ID is already registered; a display_name sent in the same request may already be saved."
+      "400 with error_code edge_id_taken when another Edge uses the new Edge ID: nothing is saved. If the monitoring server refuses or fails the Edge ID change, a display_name sent in the same request may already be saved."
     ]
   },
   {
