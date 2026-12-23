@@ -15,7 +15,8 @@ const SENSITIVE_FIELDS = [
   'pwd',
   'authorization',
   'bearer',
-  'session_id'
+  'session_id',
+  'custom_parameters'
 ];
 
 function isSensitiveFieldName(key: string): boolean {
@@ -41,6 +42,9 @@ export function redactSensitiveText(input: string): string {
     /((?:^|[\s,{;])["']?(?:api[_-]?key|x[_-]?api[_-]?key|token|access_token|refresh_token|secret|client_secret|private_key|password|passwd|authorization)["']?\s*(?:=|:)\s*)(["']?)((?:Bearer\s+[^\s"',}]+)|[^"',\s}]+)(\2)/gi,
     (_match, prefix, quoteStart, _value: string, quoteEnd) => `${prefix}${quoteStart}${REDACTED}${quoteEnd}`
   );
+
+  // Edge device credentials under free-form labels: mask everything after the key rather than parse the JSON.
+  output = output.replace(/(["']custom_parameters\\?["']\s*:\s*)[\s\S]*/i, `$1${REDACTED}`);
 
   return output;
 }

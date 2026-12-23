@@ -425,6 +425,51 @@ describe('client auth behavior', () => {
     expect(request.mock.calls[0][0].headers['Content-Type']).toBeUndefined();
   });
 
+  it('renders Edge management requests', async () => {
+    const request = vi.fn().mockResolvedValue({ status: 200, headers: {}, data: {} });
+    const { organization } = createXyteClient({
+      auth: { organization: 'org-key-123' },
+      hubBaseUrl: 'https://hub.example.test',
+      transport: { request } as unknown as HttpTransport
+    });
+    const path = { edge_id: 'edge/one' };
+    const base = 'https://hub.example.test/core/v1/organization';
+    const check = { proxy_id: 'p-1', device_ip: '10.0.0.9' };
+
+    await organization.createEdge({ body: { name: 'uuid', display_name: 'HQ', space_id: 1 } });
+    await organization.updateEdge({ path, body: { display_name: 'HQ' } });
+    await organization.deleteEdge({ path });
+    await organization.deleteEdge({ path, query: { delete_devices: true } });
+    await organization.replaceEdge({ path, body: { name: 'uuid' } });
+    await organization.checkEdgeStatus({ path, body: { ignored: true } });
+    await organization.moveEdgeDevices({ path, body: { target_proxy_id: 'p-2' } });
+    await organization.getEdgeDevicesExport({ path });
+    await organization.importEdgeDevices({ path, body: { csv: 'a,b\n' } });
+    await organization.getAsyncTask({ path: { task_id: 'task-1' } });
+    await organization.startEdgeCredentialsCheck({ body: check });
+    await organization.getEdgeCredentialsCheckStatus({ query: check });
+
+    expect(request.mock.calls.map(([sent]) => [sent.method, sent.url.replace(base, ''), sent.body])).toEqual([
+      ['POST', '/edges', '{"name":"uuid","display_name":"HQ","space_id":1}'],
+      ['PATCH', '/edges/edge%2Fone', '{"display_name":"HQ"}'],
+      ['DELETE', '/edges/edge%2Fone', undefined],
+      ['DELETE', '/edges/edge%2Fone?delete_devices=true', undefined],
+      ['POST', '/edges/edge%2Fone/replace', '{"name":"uuid"}'],
+      ['POST', '/edges/edge%2Fone/check_status', undefined],
+      ['POST', '/edges/edge%2Fone/move_devices', '{"target_proxy_id":"p-2"}'],
+      ['GET', '/edges/edge%2Fone/export_devices', undefined],
+      ['POST', '/edges/edge%2Fone/import_devices', '{"csv":"a,b\\n"}'],
+      ['GET', '/async_tasks/task-1', undefined],
+      ['POST', '/edges/devices/start_credentials_check', '{"proxy_id":"p-1","device_ip":"10.0.0.9"}'],
+      ['GET', '/edges/devices/get_credentials_check_status?proxy_id=p-1&device_ip=10.0.0.9', undefined]
+    ]);
+    for (const [sent] of request.mock.calls) {
+      expect(sent.headers.Authorization).toBe('org-key-123');
+      // Only idempotent requests are retried: a repeated move or import would run twice.
+      expect(sent.idempotent).toBe(['GET', 'DELETE'].includes(sent.method));
+    }
+  });
+
   it('uses active slot secret when multiple slots exist', async () => {
     const profileStore = new MemoryProfileStore();
     await profileStore.upsertTenant({ id: 'acme' });

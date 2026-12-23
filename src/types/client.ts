@@ -57,6 +57,15 @@ export interface OrganizationNamespace {
   getDevices: NamespaceCall;
   getHistories: NamespaceCall;
   getEdges: NamespaceCall;
+  createEdge: NamespaceCall;
+  updateEdge: NamespaceCall;
+  deleteEdge: NamespaceCall;
+  replaceEdge: NamespaceCall;
+  checkEdgeStatus: NamespaceCall;
+  moveEdgeDevices: NamespaceCall;
+  getEdgeDevicesExport: NamespaceCall;
+  importEdgeDevices: NamespaceCall;
+  getAsyncTask: NamespaceCall;
   getExports: NamespaceCall;
   getExport: NamespaceCall;
   getOrganizationInfo: NamespaceCall;
@@ -100,6 +109,8 @@ export interface OrganizationNamespace {
   startEdgePing: NamespaceCall;
   getEdgePingStatus: NamespaceCall;
   updateEdgeHostname: NamespaceCall;
+  startEdgeCredentialsCheck: NamespaceCall;
+  getEdgeCredentialsCheckStatus: NamespaceCall;
   createUser: NamespaceCall;
   deactivateUser: NamespaceCall;
   getUser: NamespaceCall;

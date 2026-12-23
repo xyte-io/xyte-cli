@@ -34,4 +34,15 @@ describe('redaction utility', () => {
     expect(redacted.items[0].token).toBe('[REDACTED]');
     expect(redacted.items[1].safe).toBe('value');
   });
+
+  it('redacts Edge custom_parameters in request bodies and option fields', () => {
+    const body = { proxy_id: 'p-1', custom_parameters: { 'SNMP community': 'comm-1', 'Admin password': 'two words' } };
+
+    expect(redactSensitiveText(JSON.stringify(body))).toBe('{"proxy_id":"p-1","custom_parameters":[REDACTED]');
+    expect(redactSensitiveText(JSON.stringify(JSON.stringify(body)))).not.toMatch(/comm-1|two words/);
+    expect(redactSensitiveData(body)).toEqual({ proxy_id: 'p-1', custom_parameters: '[REDACTED]' });
+    expect(redactSensitiveData({ customParameters: '{"SNMP community":"comm-1"}' })).toEqual({
+      customParameters: '[REDACTED]'
+    });
+  });
 });

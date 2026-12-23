@@ -240,6 +240,27 @@ describe('namespace endpoint mappings', () => {
     });
   });
 
+  it.each([
+    ['createEdge', 'organization.edges.createEdge'],
+    ['updateEdge', 'organization.edges.updateEdge'],
+    ['deleteEdge', 'organization.edges.deleteEdge'],
+    ['replaceEdge', 'organization.edges.replaceEdge'],
+    ['checkEdgeStatus', 'organization.edges.checkEdgeStatus'],
+    ['moveEdgeDevices', 'organization.edges.moveEdgeDevices'],
+    ['getEdgeDevicesExport', 'organization.edges.getEdgeDevicesExport'],
+    ['importEdgeDevices', 'organization.edges.importEdgeDevices'],
+    ['getAsyncTask', 'organization.asyncTasks.getAsyncTask'],
+    ['startEdgeCredentialsCheck', 'organization.edge.startCredentialsCheck'],
+    ['getEdgeCredentialsCheckStatus', 'organization.edge.getCredentialsCheckStatus']
+  ] as const)('maps organization.%s to %s', async (method, key) => {
+    const call = vi.fn().mockResolvedValue({ ok: true });
+    const args = { path: { edge_id: 'edge-1' } };
+
+    await createOrganizationNamespace(call)[method](args);
+
+    expect(call).toHaveBeenCalledExactlyOnceWith(key, args);
+  });
+
   it('maps organization.getEdges to organization.edges.getEdges', async () => {
     const call = vi.fn().mockResolvedValue({ items: [] });
     const organization = createOrganizationNamespace(call);
