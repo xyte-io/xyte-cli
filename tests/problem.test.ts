@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { CliUserError } from '../src/contracts/user-error';
 import { toProblemDetails } from '../src/http/problem-mapper';
 import { XyteHttpError } from '../src/http/errors';
 
@@ -33,5 +34,17 @@ describe('problem details redaction', () => {
 
     expect(problem.detail).toContain('password=[REDACTED]');
     expect(problem.detail).not.toContain('my-password');
+  });
+
+  it('masks Edge device parameters in every field of a user error', () => {
+    const problem = toProblemDetails(
+      new CliUserError({
+        summary: `Invalid --body-json: Unexpected token 'c', ..."ommunity":comm-1}}" is not valid JSON`,
+        detail: 'custom_parameters={"PIN":"comm-1"}',
+        suggestedCommands: ['xyte-cli edge claim --custom-parameters={"PIN":"comm-1"}']
+      })
+    );
+    expect(problem.title).toBe("Invalid --body-json: Unexpected token 'c', [REDACTED] is not valid JSON");
+    expect(JSON.stringify(problem)).not.toContain('comm-1');
   });
 });

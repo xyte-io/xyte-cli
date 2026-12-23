@@ -246,7 +246,7 @@ xyte-cli api call partner.organizations.createOrganization \
   --body-json '{"name":"Acme HQ","admin_contact_email":"admin@example.com","admin_contact_name":"Jane Doe","finance_contact_email":"finance@example.com","finance_contact_name":"Finance Team"}'
 ```
 
-Edge management (`organization.edges.*`) is available through `api call`. `deleteEdge` refuses an Edge that still has devices (422 with the count); `delete_devices=true` deletes those devices for good, so pass it only after explicit approval:
+Edge management (`organization.edges.*`) is available through `api call`. Writes are sent at once, with no plan mode: `deleteEdge` deletes an Edge without devices immediately, so get approval first. It refuses an Edge that still has devices (422 with the count); `delete_devices=true` deletes those devices for good, so pass it only after explicit approval:
 
 ```bash
 xyte-cli api call organization.edges.deleteEdge \

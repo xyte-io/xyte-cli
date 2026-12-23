@@ -28,7 +28,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
 
 ### Fixed
-- Action logs (`--log-actions-verbose`) and error output mask Edge device parameters (`custom_parameters`, `--custom-parameters`, `--set-json` and the flow variables `custom_parameters` and `set_json`), which can hold device credentials under any label. In text, everything after such a key is masked to the end of the message. Debug logs (`XYTE_CLI_LOG_LEVEL=debug`) mask the error text of failed requests the same way.
+- Action logs (`--log-actions-verbose`) and error output mask Edge device parameters (`custom_parameters`, `--custom-parameters`, `--set-json` and the flow variables `custom_parameters` and `set_json`), which can hold device credentials under any label. In text, everything after such a key and its `=` (or `:` and a JSON value) is masked to the end of the message, and invalid-JSON errors no longer quote the input. Debug logs (`XYTE_CLI_LOG_LEVEL=debug`) mask the error text of failed requests the same way.
 - `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
 
 ### Upgrade notes

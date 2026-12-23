@@ -36,6 +36,9 @@ function redactValueToken(value: string): string {
 export function redactSensitiveText(input: string): string {
   let output = input;
 
+  // JSON.parse quotes an excerpt of the input, which can hold a credential without its key.
+  output = output.replace(/(Unexpected token [\s\S]{1,8}?, )[\s\S]*( is not valid JSON)/g, `$1${REDACTED}$2`);
+
   output = output.replace(/\b(Bearer)\s+[A-Za-z0-9._~+/=-]{6,}\b/gi, `$1 ${REDACTED}`);
 
   output = output.replace(
@@ -52,7 +55,7 @@ export function redactSensitiveText(input: string): string {
   // lines too (the JSON may be pretty-printed), rather than parse it.
   // An unquoted key followed by a colon counts only before a JSON value, so prose such as "custom_parameters: required" stays.
   output = output.replace(
-    /((?:custom_?parameters|set_?json)(?:\\*["']\s*[:=]|\s*=|\s*:(?=\s*\\*["'{[]))\s*)\S[\s\S]*/i,
+    /((?:custom[_-]?parameters|set[_-]?json)(?:\\*["']\s*[:=]|\s*=|\s*:(?=\s*\\*["'{[]))\s*)\S[\s\S]*/i,
     `$1${REDACTED}`
   );
 

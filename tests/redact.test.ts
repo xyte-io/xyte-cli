@@ -50,6 +50,7 @@ describe('redaction utility', () => {
   it.each([
     ['custom_parameters={"SNMP community":"comm-1"}', 'custom_parameters=[REDACTED]'],
     ['set_json={"SNMP community":"comm-1"}', 'set_json=[REDACTED]'],
+    ['--custom-parameters={"SNMP community":"comm-1"}', '--custom-parameters=[REDACTED]'],
     ['custom_parameters = {"SNMP community":"comm-1"}', 'custom_parameters = [REDACTED]'],
     ['{custom_parameters: {"SNMP community":"comm-1"}}', '{custom_parameters: [REDACTED]'],
     [String.raw`{\\\"custom_parameters\\\":{\\\"PIN\\\":1234}}`, String.raw`{\\\"custom_parameters\\\":[REDACTED]`]
@@ -65,6 +66,22 @@ describe('redaction utility', () => {
       '{\n  "custom_parameters": [REDACTED]'
     );
   });
+
+  it.each(['{"custom_parameters":{"SNMP community":comm-1}}', '{"PIN":comm-1}'])(
+    'masks the input JSON.parse quotes for %s',
+    (input) => {
+      let message = '';
+      try {
+        JSON.parse(input);
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toContain('comm-1');
+      expect(redactSensitiveText(`Row 1: field "custom_parameters" is not valid JSON (${message}).`)).toBe(
+        `Row 1: field "custom_parameters" is not valid JSON (Unexpected token 'c', [REDACTED] is not valid JSON).`
+      );
+    }
+  );
 
   it('keeps fields whose name only contains an Edge parameter key', () => {
     const data = { offset_json: '1', custom_parameters_schema: 'v1' };
