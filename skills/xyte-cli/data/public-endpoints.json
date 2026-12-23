@@ -580,7 +580,7 @@
       "Tests a device's credentials from the Edge before the device is claimed: the Edge makes one real login attempt on the device. Not every device model supports it.",
       "Async endpoint: returns { \"status\": \"pending\" }; poll organization.edge.getCredentialsCheckStatus. Repeating the call with the same values while a check is pending makes no second attempt.",
       "proxy_id, device_model_id, device_ip and space_id are required. custom_parameters holds the model's credentials, as in organization.edge.startClaim: do not paste them into shared logs or tickets.",
-      "403 until Xyte enables the credentials check for the account. 400 when a check with other values is already pending for this device, device_model_id is not an Edge model or has no credentials check, proxy_id is unknown, or the space is unknown or under another customer. 422 when a required field is missing, device_ip is malformed, the Edge is offline or still being set up, or custom_parameters has an unknown key or invalid value."
+      "403 until Xyte enables the credentials check for the account. 400 when a check with other values is already pending for this device, device_model_id is not an Edge model or has no credentials check, proxy_id is missing or unknown, or the space is unknown or under another customer. 422 when device_model_id, device_ip or space_id is missing, device_ip is malformed, the Edge is offline or still being set up, or custom_parameters has an unknown key or invalid value."
     ]
   },
   {
