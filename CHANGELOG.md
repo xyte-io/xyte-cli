@@ -28,7 +28,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.incidents.getIncidents` no longer returns incidents suppressed by a scheduled maintenance window unless `include_suppressed=true` is passed (hub behavior change, matching the Xyte portal). `ops watch incidents`, `ops inspect fleet|deep-dive` (and reports built from them) and the TUI incident views follow this default; `ops watch incidents --query-json '{"include_suppressed":true}'` opts back in.
 
 ### Fixed
-- Action logs (`--log-actions-verbose`) and error output mask Edge `custom_parameters` and `--custom-parameters`, which can hold device credentials under any label.
+- Action logs (`--log-actions-verbose`) and error output mask Edge device parameters (`custom_parameters`, `--custom-parameters`, `--set-json` and the flow variables `custom_parameters` and `set_json`), which can hold device credentials under any label.
 - `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
 
 ### Upgrade notes

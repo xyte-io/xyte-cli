@@ -79,7 +79,8 @@ const SENSITIVE_ARG_FLAGS = new Set([
   '--pwd',
   '--authorization',
   '--bearer',
-  '--custom-parameters'
+  '--custom-parameters',
+  '--set-json'
 ]);
 
 const SENSITIVE_OPTION_FIELDS = new Set([

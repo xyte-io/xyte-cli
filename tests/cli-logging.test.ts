@@ -411,6 +411,45 @@ describe('cli action logging', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it.each([
+    ['--set-json', ['edge', 'update-params', '--device-id', 'd-1', '--set-json', '{"SNMP community":"comm-1"}', '--plan']],
+    ['--set-json=', ['edge', 'update-params', '--device-id', 'd-1', '--set-json={"SNMP community":"comm-1"}', '--plan']],
+    ['--var custom_parameters', ['flow', 'run', 'flow.edge-claim', '--var', 'custom_parameters={"SNMP community":"comm-1"}']],
+    ['--var set_json', ['flow', 'run', 'flow.edge-params-update', '--var', 'set_json={"SNMP community":"comm-1"}']],
+    ['--body-json', ['api', 'call', 'organization.edge.startClaim', '--body-json', '{"custom_parameters":{"SNMP community":"comm-1"}}']]
+  ])('does not log Edge device credentials passed with %s', async (_label, command) => {
+    const dir = mkdtempSync(join(tmpdir(), 'xyte-cli-edge-credentials-log-'));
+    const logPath = join(dir, 'actions.ndjson');
+    const program = createCli({
+      profileStore: new MemoryProfileStore(),
+      secretStore: new MemorySecretStore(),
+      stdout: { write: vi.fn() },
+      stderr: { write: vi.fn() }
+    });
+
+    // The missing tenant makes some commands throw and others set the exit code; only the log matters here.
+    const exitCode = process.exitCode;
+    await program
+      .parseAsync([
+        'node',
+        'xyte-cli',
+        '--log-actions',
+        '--log-actions-verbose',
+        '--log-actions-path',
+        logPath,
+        ...command,
+        '--tenant',
+        'missing'
+      ])
+      .catch(() => undefined);
+    process.exitCode = exitCode;
+
+    const logged = JSON.stringify(readCliActionLog({ path: logPath, event: 'command.start' }).entries);
+    expect(logged).toContain('[REDACTED]');
+    expect(logged).not.toContain('comm-1');
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it('does not log API keys read from stdin', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'xyte-cli-stdin-log-'));
     const logPath = join(dir, 'stdin.ndjson');

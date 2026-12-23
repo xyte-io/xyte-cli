@@ -44,5 +44,25 @@ describe('redaction utility', () => {
     expect(redactSensitiveData({ customParameters: '{"SNMP community":"comm-1"}' })).toEqual({
       customParameters: '[REDACTED]'
     });
+    expect(redactSensitiveData({ setJson: '{"SNMP community":"comm-1"}' })).toEqual({ setJson: '[REDACTED]' });
+  });
+
+  it.each([
+    ['custom_parameters={"SNMP community":"comm-1"}', 'custom_parameters=[REDACTED]'],
+    ['set_json={"SNMP community":"comm-1"}', 'set_json=[REDACTED]'],
+    ['custom_parameters = {"SNMP community":"comm-1"}', 'custom_parameters = [REDACTED]'],
+    ['{custom_parameters: {"SNMP community":"comm-1"}}', '{custom_parameters: [REDACTED]'],
+    [String.raw`{\\\"custom_parameters\\\":{\\\"PIN\\\":1234}}`, String.raw`{\\\"custom_parameters\\\":[REDACTED]`]
+  ])('redacts Edge parameters written as %s', (input, expected) => {
+    expect(redactSensitiveText(input)).toBe(expected);
+  });
+
+  it.each([
+    'custom_parameters must be a JSON object.',
+    'set_json is required.',
+    'Invalid custom_parameters: unknown key(s) for model m-1.',
+    'Read "custom_parameters" labels from the model.'
+  ])('keeps the message %s', (message) => {
+    expect(redactSensitiveText(message)).toBe(message);
   });
 });

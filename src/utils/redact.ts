@@ -16,7 +16,8 @@ const SENSITIVE_FIELDS = [
   'authorization',
   'bearer',
   'session_id',
-  'custom_parameters'
+  'custom_parameters',
+  'set_json'
 ];
 
 function isSensitiveFieldName(key: string): boolean {
@@ -44,7 +45,11 @@ export function redactSensitiveText(input: string): string {
   );
 
   // Edge device credentials under free-form labels: mask everything after the key rather than parse the JSON.
-  output = output.replace(/(["']custom_parameters\\?["']\s*:\s*)[\s\S]*/i, `$1${REDACTED}`);
+  // An unquoted key followed by a colon counts only before a JSON value, so prose such as "custom_parameters: required" stays.
+  output = output.replace(
+    /((?:custom_?parameters|set_?json)(?:\\*["']\s*[:=]|\s*=|\s*:(?=\s*\\*["'{[]))\s*)\S[\s\S]*/i,
+    `$1${REDACTED}`
+  );
 
   return output;
 }
