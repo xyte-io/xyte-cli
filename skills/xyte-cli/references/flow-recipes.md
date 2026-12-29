@@ -142,7 +142,7 @@ xyte-cli edge claim --tenant <tenant-id> --proxy-id <proxy-id> --device-ip <devi
 xyte-cli edge claim --tenant <tenant-id> --proxy-id <proxy-id> --device-ip <device-ip> --device-model-id <model-id> --space-id <space-id> [--mac <mac>] [--sn <serial>] [--custom-parameters '<json>'] --apply
 ```
 
-Failure path (happens-once example): `startClaim` returns 422 (unknown device model id) → disposition `rejected`, no poll; fix model id and re-run.
+Failure path (happens-once example): `startClaim` returns 422 (unknown device model id) → disposition `rejected`, no poll; fix model id and re-run. If the detail says "This device is monitored through …", do not re-run: claim the Core it names, and the device is added automatically.
 
 ## flow.edge-claim-batch
 

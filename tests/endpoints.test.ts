@@ -305,6 +305,9 @@ describe('public endpoint catalog', () => {
     expect(getSpace?.pathParams).toEqual(['space_id']);
     expect(getSpace?.queryParams).toEqual([]);
 
+    const startClaim = endpoints.find((item) => item.key === 'organization.edge.startClaim');
+    expect(startClaim?.notes?.join(' ')).toContain('returns 422 with error_code monitored_through_core');
+
     const getEdges = endpoints.find((item) => item.key === 'organization.edges.getEdges');
     expect(getEdges?.queryParams).toEqual(['page', 'per_page']);
 

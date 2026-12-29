@@ -338,7 +338,7 @@ xyte-cli edge claim --tenant <tenant-id> --proxy-id <proxy-id> --device-ip <devi
   - Default to `--plan`. Only advance to `--apply` after explicit user approval.
 - Failure handling:
   - 401 aborts the flow — fix with `xyte-cli setup run` or `xyte-cli config key`.
-  - 422 at start → row disposition `rejected`; no poll.
+  - 422 at start → row disposition `rejected`; no poll. If the detail says "This device is monitored through …", claim the Core it names instead.
   - Poll timeout → disposition `timeout`; re-run the flow or `xyte-cli edge claim-status` to re-check.
 
 ## flow.edge-claim-batch

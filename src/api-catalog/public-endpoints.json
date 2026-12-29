@@ -431,6 +431,7 @@
       "Docs category: Edge Devices",
       "Async endpoint: returns 204; poll organization.edge.getClaimStatus until pending/success/failed.",
       "Optional mac accepts common MAC formats and is normalized by the server; invalid mac returns 422. Optional sn assigns a serial number at claim time.",
+      "A model that can only be monitored through its vendor's Core returns 422 with error_code monitored_through_core and an error that names the Core: claim the Core instead and the device is added automatically.",
       "Use organization.models.getModels with edge_only=true and organization.models.getModel to discover model ids and supported custom_parameters keys before claims.",
       "Catalog uses the documented plural /core/v1/organization/edges/devices/start_claim route."
     ]

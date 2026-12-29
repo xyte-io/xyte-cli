@@ -198,6 +198,7 @@ AI agents must use this exact phrasing:
 | `startClaim` 204, `getClaimStatus` stays `pending` past timeout | `timeout` | Re-run with a higher `--poll-timeout-ms`; resume retries the row rather than checkpointing the in-flight claim. |
 | `getClaimStatus` → `failed` | `failed` | Read the server detail; fix at source; resume. |
 | `startClaim` → 422 (unknown model id, unreachable edge, bad IP) | `rejected` | Fix the offending field in your primary CSV; resume. |
+| `startClaim` → 422 "This device is monitored through …" | `rejected` | Remove the row from the CSV before you resume, and claim the Core it names; the device is then added automatically. |
 | `startClaim` → 401 | `aborted` | Run `xyte-cli setup run` or `xyte-cli config key list`; resume. |
 | Already claimed | `already-claimed` | No action — batch exits clean if every row is success or already-claimed. |
 | Proxy offline | `proxy-offline` | Bring the proxy online; re-run with `--resume-artifact`. |

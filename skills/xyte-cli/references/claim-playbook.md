@@ -176,7 +176,7 @@ The public Xyte API does not expose C2C claiming today. Do not invent an endpoin
 |---|---|---|---|
 | 1 | `startClaim` → 204, `getClaimStatus` stays `pending` past timeout | `timeout` | Report timeout + last payload; increase `--poll-timeout-ms` for slow claims. Resume retries the row rather than checkpointing the in-flight claim. |
 | 2 | `getClaimStatus` → `failed` | `failed` | Surface server-side message; batch continues. |
-| 3 | `startClaim` → 422 (unknown model id, unreachable edge, bad IP) | `rejected` | Mark row rejected; do not poll. |
+| 3 | `startClaim` → 422 (unknown model id, unreachable edge, bad IP) | `rejected` | Mark row rejected; do not poll. If the detail says "This device is monitored through …", remove the row from the CSV before you resume (a resume retries rejected rows) and tell the user to claim the Core it names; the device is then added automatically. |
 | 4 | `startClaim` → 401 | `aborted` | Abort the whole flow; point user at `xyte-cli setup run` / `config key`. |
 | 5 | Device already claimed behind the same edge | `already-claimed` | Skip row; batch continues. |
 | 6 | Proxy offline (terminal-failed or 422 "edge offline") | `proxy-offline` | Group in summary for retry-after-fix; run `xyte-cli edge ping` to confirm before re-running. |

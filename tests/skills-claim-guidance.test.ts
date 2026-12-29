@@ -34,6 +34,10 @@ describe('claim-guidance surfaces', () => {
         expect(content).toContain(END_CUSTOMER_PORTAL);
       });
 
+      it('says to claim the Core when a device is monitored through one', () => {
+        expect(content).toMatch(/This device is monitored through …".*remove the row from the CSV before you resume/i);
+      });
+
       it('documents the mandatory disambiguation question', () => {
         expect(content).toMatch(/Native \/ direct/);
         expect(content).toMatch(/Edge/);
