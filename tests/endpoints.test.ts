@@ -87,6 +87,7 @@ describe('public endpoint catalog', () => {
     expect(endpoint?.hasBody).toBe(true);
     expect(endpoint?.pathParams).toEqual(['device_id']);
     expect(endpoint?.notes?.join(' ')).toContain('custom_parameters is a complete replacement write');
+    expect(endpoint?.notes?.join(' ')).toContain('replaces the device\'s whole configuration');
   });
 
   it('includes organization move device endpoint metadata', () => {
@@ -201,8 +202,6 @@ describe('public endpoint catalog', () => {
     expect(config?.hasBody).toBe(false);
     expect(config?.notes?.join(' ')).toContain('{ version, last_updated, config }');
     expect(config?.sourceFile).toBe('https://docs.xyte.io/reference/get-device-configuration');
-    const update = endpoints.find((item) => item.key === 'organization.devices.updateDevice');
-    expect(update?.notes?.join(' ')).toContain('replaces the device\'s whole configuration');
   });
 
   it('includes the organization device details history read', () => {
