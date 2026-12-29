@@ -119,6 +119,16 @@ xyte-cli api call organization.incidents.getIncidents \
 
 Replace `1710000000` with the current Unix timestamp in your shell or runtime. Use explicit integer Unix timestamps for `from` and `to`. In some environments, omitted or `null` bounds can return empty results. Incidents suppressed by a scheduled maintenance window are left out by default; add `"include_suppressed":true` to include them.
 
+### `organization.devices.getDeviceConfiguration`
+
+Read-only. Returns the device's current configuration as `{ version, last_updated, config }`. `version` increases by one each time the configuration changes (`organization.devices.updateDevice` with `configuration`, the portal, or the device itself); `last_updated` is `null` if it never changed and `config` is `null` for a device that was never configured. Read it before an `updateDevice` `configuration` write: that write replaces the whole configuration (send every key to keep), must match the device model's configuration schema (else 422, nothing updated), bumps `version` when the configuration changes and is pushed to devices that connect over MQTT.
+
+```bash
+xyte-cli api call organization.devices.getDeviceConfiguration \
+  --tenant <tenant-id> \
+  --path-json '{"device_id":"<device-id>"}'
+```
+
 ### `organization.devices.getDeviceDetailsHistory`
 
 Read-only. History of the device `details` object, not status history (for that, see `organization.devices.getHistories`). Returns the device's current `details` (`current.details`, `current.since`) and earlier values in `history`, newest first: the last 5 changes (`slot: "latest"`) plus at most one older value that was at least a week old (`week`) and one at least 30 days old (`month`) when the details last changed; entries can have gaps, so read `valid_from`/`valid_until`. `history` is empty and `current.since` is `null` when no change has been recorded: history starts at the later of the hub release of this endpoint and the device's claim by the organization (a newly claimed device starts with empty history; earlier changes are not available), and changes to only the per-model untracked fields add no entry.
@@ -283,6 +293,7 @@ xyte-cli api call partner.coupons.createCoupon \
 Organization:
 - `organization.devices.getDevices`
 - `organization.devices.getDevice`
+- `organization.devices.getDeviceConfiguration`
 - `organization.devices.getDeviceDetailsHistory`
 - `organization.devices.claimDevice` (native claim)
 - `organization.devices.mergeDevice`

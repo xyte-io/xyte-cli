@@ -187,6 +187,24 @@ describe('public endpoint catalog', () => {
     expect(JSON.parse(update?.bodyExample ?? '{}')).toEqual({ end: '07:00', enabled: false });
   });
 
+  it('includes the organization device configuration read', () => {
+    const config = endpoints.find((item) => item.key === 'organization.devices.getDeviceConfiguration');
+    expect(config).toBeDefined();
+    expect(config?.namespace).toBe('organization');
+    expect(config?.method).toBe('GET');
+    expect(config?.base).toBe('hub');
+    expect(config?.pathTemplate).toBe('/core/v1/organization/devices/:device_id/config');
+    expect(config?.pathParams).toEqual(['device_id']);
+    expect(config?.queryParams).toEqual([]);
+    expect(config?.authScope).toBe('organization');
+    expect(config?.bodyType).toBe('none');
+    expect(config?.hasBody).toBe(false);
+    expect(config?.notes?.join(' ')).toContain('{ version, last_updated, config }');
+    expect(config?.sourceFile).toBe('https://docs.xyte.io/reference/get-device-configuration');
+    const update = endpoints.find((item) => item.key === 'organization.devices.updateDevice');
+    expect(update?.notes?.join(' ')).toContain('replaces the device\'s whole configuration');
+  });
+
   it('includes the organization device details history read', () => {
     const history = endpoints.find((item) => item.key === 'organization.devices.getDeviceDetailsHistory');
     expect(history).toBeDefined();

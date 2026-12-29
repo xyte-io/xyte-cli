@@ -252,6 +252,7 @@
       "Docs raw path params: device_id",
       "Edge devices support custom_parameters in this update endpoint. custom_parameters is a complete replacement write: send every parameter value you want to keep, not only changed values.",
       "Validate custom_parameters keys against organization.models.getModel parameters[].name before writing. Masked password sentinels such as ***** must not be re-sent as real values.",
+      "configuration replaces the device's whole configuration (not a merge) and must match the device model's configuration schema, else 422 and nothing is updated; an empty configuration {} (or one holding only version and last_updated) skips the schema check. A changed configuration increases the configuration version (read it with organization.devices.getDeviceConfiguration) and is sent to devices that connect over MQTT; sending the current configuration changes nothing.",
       "Live local route check confirms /core/v1/organization/devices/:device_id is callable; /core/v1/organization/:device_id returns 404."
     ]
   },
@@ -307,6 +308,30 @@
       "Response includes connector: { type: native|c2c|edge, id: uuid|null, name: string|null }.",
       "Response includes maintenance: { manual: { active, source: device_snooze|space|null }, scheduled: { active, until } }. manual is a device snooze or its space in maintenance; scheduled is a scheduled maintenance window covering the device's space now, until = when it ends.",
       "Response includes model.release_stage: alpha|beta|public. model.beta is the legacy flag and is true only for beta."
+    ]
+  },
+  {
+    "key": "organization.devices.getDeviceConfiguration",
+    "namespace": "organization",
+    "group": "devices",
+    "action": "getDeviceConfiguration",
+    "title": "Get Device Configuration",
+    "method": "GET",
+    "base": "hub",
+    "pathTemplate": "/core/v1/organization/devices/:device_id/config",
+    "pathParams": [
+      "device_id"
+    ],
+    "queryParams": [],
+    "authScope": "organization",
+    "bodyType": "none",
+    "hasBody": false,
+    "sourceFile": "https://docs.xyte.io/reference/get-device-configuration",
+    "notes": [
+      "Docs page: https://docs.xyte.io/reference/get-device-configuration",
+      "Server route evidence: hub DEV-9083 adds GET /core/v1/organization/devices/:device_id/config and the Bruno doc Organization API/Devices/Get Device Configuration; no query params, no request body.",
+      "Response: { version, last_updated, config }. version increases by one each time the configuration changes (updateDevice with configuration, the portal, or the device itself). last_updated is null if the configuration never changed; config is null for a device that was never configured.",
+      "Returns 401 when the Authorization header is missing or invalid, or the device does not exist or does not belong to the organization."
     ]
   },
   {
