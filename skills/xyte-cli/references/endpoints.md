@@ -121,7 +121,7 @@ Replace `1710000000` with the current Unix timestamp in your shell or runtime. U
 
 ### `organization.devices.getDeviceConfiguration`
 
-Read-only. Returns the device's current configuration as `{ version, last_updated, config }`. `version` increases by one each time the configuration changes (`organization.devices.updateDevice` with `configuration`, the portal, or the device itself); `last_updated` is `null` if it never changed and `config` is `null` for a device that was never configured. Read it before an `updateDevice` `configuration` write: that write replaces the whole configuration (send every key to keep), must match the device model's configuration schema (else 422, nothing updated), bumps `version` when the configuration changes and is pushed to devices that connect over MQTT.
+Read-only. Returns the device's current configuration as `{ version, last_updated, config }`. `version` increases by one each time the configuration changes (`organization.devices.updateDevice` with `configuration`, the portal, or the device itself), and also when a claimed device is renamed or, for some device models, its firmware changes; `last_updated` is when the version last increased (`null` if never) and `config` is `null` for a device that was never configured. Read it before an `updateDevice` `configuration` write: that write replaces the whole configuration (send every key to keep), must match the device model's configuration schema (else 422, nothing updated), bumps `version` when the configuration changes and is pushed to devices that connect over MQTT.
 
 ```bash
 xyte-cli api call organization.devices.getDeviceConfiguration \
