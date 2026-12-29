@@ -128,3 +128,17 @@ describe('claim-guidance surfaces', () => {
     );
   });
 });
+
+describe('device monitored through its Core', () => {
+  it.each([
+    'skills/xyte-cli/SKILL.md',
+    'skills/xyte-cli/references/claim-playbook.md',
+    'skills/xyte-cli/references/flow-recipes.md',
+    'docs/claim-devices.md',
+    'docs/flows/agent-ops.md'
+  ])('%s says to remove the row before resuming and claim the Core', (path) => {
+    expect(read(path)).toMatch(
+      /This device is monitored through ….*remove the row from the CSV before you resume.*claim the vendor's Core/i
+    );
+  });
+});
