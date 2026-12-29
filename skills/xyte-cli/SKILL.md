@@ -104,9 +104,9 @@ Edge-claim safety:
 - For already-claimed Edge devices, use `edge update-params --set-json <json>` or `edge update-params-batch`, not a raw generic `updateDevice` loop. These commands read current device values, read the model schema, validate keys against `parameters[].name`, send a complete replacement `custom_parameters` object, block `"*****"` password masks, and verify read-back.
 
 Edge-claim terminal-state decision tree:
-- `pending` past timeout → row disposition `timeout` with the last-polled payload; increase `--poll-timeout-ms` for slow claims. Resume retries non-terminal rows.
+- `pending` past timeout → row disposition `timeout` with the last-polled payload; increase `--poll-timeout-ms` for slow claims. Resume retries every row except `succeeded` and `already-claimed`.
 - `failed` → surface server detail; continue the batch.
-- Start returns 422 → row rejected (`rejected` disposition); never poll. If the detail says "This device is monitored through …", remove the row from the CSV before you resume and claim the Core it names instead; the device is then added automatically.
+- Start returns 422 → row rejected (`rejected` disposition); never poll. If the detail says "This device is monitored through …", remove the row from the CSV before you resume and claim the vendor's Core instead; the device is then added automatically.
 - Start returns 401 → abort the whole batch; remediation is `xyte-cli setup run` or `config key`.
 - Duplicate claim (detail mentions "already claimed") → row marked `already-claimed`; batch exits clean if all rows are terminal-success or already-claimed.
 - Status returns 422 "not initiated" → first poll tolerates a bounded race; real 422 thereafter is rejection.

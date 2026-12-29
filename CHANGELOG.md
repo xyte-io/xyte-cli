@@ -31,7 +31,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `organization.spaces.getSpace` now calls `GET /core/v1/organization/spaces/:space_id` with a required `space_id` path param, matching the hub. It previously pointed at the list route with the list filters. The TUI space detail view, which already passed `space_id`, now gets the single space.
 
 ### Upgrade notes
-- The `monitored_through_core` 422 needs a hub release that ships xyte-io/server#10439; older hubs do not return it.
+- The `monitored_through_core` 422 needs a hub release that ships xyte-io/server#10439; older hubs claim such a model as usual, or reject it with `Missing Edge configuration in device model` when it has no Edge template.
 - Coupons without the store coupons flag need a hub release that ships xyte-io/server#10278; older hubs still return 403 for a partner without it and leave the `coupons` lists of `partner.organizationTags.*` and `partner.organizations.getOrganizations` (and `coupons_removed`) empty.
 - The `room_status` filter and the three space fields need a hub release that serves them (xyte-io/server#9951); older hubs ignore `room_status` (unfiltered list) and omit the fields.
 - `getSpace` now requires `space_id`; callers that used it without one as a list call should switch to `organization.spaces.getSpaces`.

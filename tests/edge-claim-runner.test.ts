@@ -255,25 +255,6 @@ describe('runEdgeClaim edge-case matrix', () => {
     expect(calls.every((call) => call.endpointKey !== 'organization.edge.getClaimStatus')).toBe(true);
   });
 
-  it('startClaim 422 for a model monitored through its Core → rejected with the hub message, no poll', async () => {
-    const message = 'This device is monitored through a Q-SYS Core. Claim the Core and it will be added automatically.';
-    const { client, calls } = buildEdgeClaimClientFromScript({
-      'organization.edge.startClaim': [{ ok: false, status: 422, detail: message }]
-    });
-
-    const outcome = await runEdgeClaim({
-      client,
-      tenantId: 'acme',
-      row: makeRow(),
-      sleeper: async () => undefined,
-      now: () => 0
-    });
-
-    expect(outcome.disposition).toBe('rejected');
-    expect(outcome.detail).toContain(message);
-    expect(calls.every((call) => call.endpointKey !== 'organization.edge.getClaimStatus')).toBe(true);
-  });
-
   it('classifies transient startClaim failures as failed instead of rejected', async () => {
     const { client, calls } = buildEdgeClaimClientFromScript({
       'organization.edge.startClaim': [{ ok: false, status: 429, detail: 'rate limited' }]

@@ -142,7 +142,7 @@ xyte-cli edge claim --tenant <tenant-id> --proxy-id <proxy-id> --device-ip <devi
 xyte-cli edge claim --tenant <tenant-id> --proxy-id <proxy-id> --device-ip <device-ip> --device-model-id <model-id> --space-id <space-id> [--mac <mac>] [--sn <serial>] [--custom-parameters '<json>'] --apply
 ```
 
-Failure path (happens-once example): `startClaim` returns 422 (unknown device model id) → disposition `rejected`, no poll; fix model id and re-run. If the detail says "This device is monitored through …", do not re-run: claim the Core it names, and the device is added automatically.
+Failure path (happens-once example): `startClaim` returns 422 (unknown device model id) → disposition `rejected`, no poll; fix model id and re-run. If the detail says "This device is monitored through …", do not re-run: claim the vendor's Core, and the device is added automatically.
 
 ## flow.edge-claim-batch
 
@@ -158,7 +158,7 @@ xyte-cli edge claim-batch --tenant <tenant-id> --input ./prepared/organization-e
 
 Resume after interruption: re-run the `--apply` line with the same `--resume-artifact` path. Never re-run a half-finished batch without it. The resume artifact records completed row results, not in-flight claim IDs.
 
-Failure path: 2-of-3 rows succeed, 1 row rejected or `ping-failed` → exit 1 with a per-row NDJSON report (`--report`); fix the row or connectivity and re-run with `--resume-artifact`.
+Failure path: 2-of-3 rows succeed, 1 row rejected or `ping-failed` → exit 1 with a per-row NDJSON report (`--report`); fix the row or connectivity and re-run with `--resume-artifact`. If the detail says "This device is monitored through …", remove the row from the CSV before you resume and claim the vendor's Core instead.
 
 ## flow.edge-model-discovery
 

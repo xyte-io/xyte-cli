@@ -34,10 +34,6 @@ describe('claim-guidance surfaces', () => {
         expect(content).toContain(END_CUSTOMER_PORTAL);
       });
 
-      it('says to claim the Core when a device is monitored through one', () => {
-        expect(content).toMatch(/This device is monitored through …".*remove the row from the CSV before you resume/i);
-      });
-
       it('documents the mandatory disambiguation question', () => {
         expect(content).toMatch(/Native \/ direct/);
         expect(content).toMatch(/Edge/);
@@ -129,6 +125,20 @@ describe('claim-guidance surfaces', () => {
     expect(skill).toContain('schemas/edge-claim-batch.v1.schema.json');
     expect(read('skills/xyte-cli/schemas/edge-claim-batch.v1.schema.json')).toEqual(
       read('docs/schemas/edge-claim-batch.v1.schema.json')
+    );
+  });
+});
+
+describe('device monitored through its Core', () => {
+  it.each([
+    'skills/xyte-cli/SKILL.md',
+    'skills/xyte-cli/references/claim-playbook.md',
+    'skills/xyte-cli/references/flow-recipes.md',
+    'docs/claim-devices.md',
+    'docs/flows/agent-ops.md'
+  ])('%s says to remove the row before resuming and claim the Core', (path) => {
+    expect(read(path)).toMatch(
+      /This device is monitored through ….*remove the row from the CSV before you resume.*claim the vendor's Core/i
     );
   });
 });
