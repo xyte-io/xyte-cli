@@ -7,6 +7,8 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 ## [Unreleased]
 
 ### Added
+- `organization.devices.getDeviceConfiguration` (`GET /core/v1/organization/devices/:device_id/config`) in the endpoint catalog and the typed client: a device's current configuration as `{ version, last_updated, config }` (`last_updated` and `config` may be `null`). Call it with `xyte-cli api call organization.devices.getDeviceConfiguration --tenant <tenant-id> --path-json '{"device_id":"<device-id>"}'`. Needs a hub release that serves it (xyte-io/server#10431); older hubs return 404.
+- `organization.devices.updateDevice` documents the hub's `configuration` semantics: a full replace (send every key to keep) validated against the device model's configuration schema (422 and nothing updated otherwise; `{}` skips the check and clears the stored configuration, bumping the version if it was not already empty); a changed configuration bumps the configuration version and is pushed to devices that connect over MQTT, and sending the current configuration again leaves the configuration and its version unchanged (other fields such as a rename can still bump the version).
 - `organization.devices.getDeviceDetailsHistory` (`GET /core/v1/organization/devices/:device_id/details`) in the endpoint catalog and the typed client: a device's current `details` plus earlier values, newest first (last 5 changes, plus one at least a week and one at least 30 days old; history starts at the later of the hub release of the endpoint and the device's claim by the organization). Call it with `xyte-cli api call organization.devices.getDeviceDetailsHistory --tenant <tenant-id> --path-json '{"device_id":"<device-id>"}'`.
 - `organization.spaces.getSpaces` lists the hub's `room_status` filter: one of `no_devices`, `maintenance_mode`, `error`, `warning`, `unknown`, `healthy` (case-insensitive; blank means no filter), e.g. `--query-json '{"room_status":"error"}'`. Any other value returns 400.
 - Space responses from `getSpaces`, `getSpace`, `createSpace`, `findOrCreateSpace` and `updateSpace` document the new `room_status` (nullable), `room_status_updated_at` (nullable ISO 8601) and `is_vip` (boolean) fields. A space with child spaces has `room_status` `null` and normally `room_status_updated_at` `null` and `is_vip` `false`; Unsorted/Unprovisioned spaces may be `null` or hold a status the portal hides.
@@ -39,6 +41,7 @@ The format is inspired by Keep a Changelog and this project follows SemVer for `
 - `release_stage` needs a hub release that serves it (xyte-io/server#9965); older hubs omit the field.
 - The partner `getCommands` `source` field needs a hub release that serves it (xyte-io/server#10286); older hubs omit the field.
 - The `getDevices` `host_address` filter needs a hub release that serves it (xyte-io/server#10225); older hubs reject it with `422 Unsupported query parameter(s)`.
+- `organization.devices.getDeviceConfiguration` needs a hub release that serves it (xyte-io/server#10431); older hubs return 404.
 - Run `xyte-cli skills refresh` after upgrading so installed skill bundles pick up the new endpoint, filter and field notes (`room_status`, `store_department`, `getCommands` order, partner `getCommands` `source`, `host_address`, the coupon and organization tag `coupons` notes).
 
 ## [0.17.0] - 2026-11-24

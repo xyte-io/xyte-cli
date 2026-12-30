@@ -137,6 +137,17 @@ describe('namespace endpoint mappings', () => {
     });
   });
 
+  it('maps organization.getDeviceConfiguration to its catalog key', async () => {
+    const call = vi.fn().mockResolvedValue({ ok: true });
+    const organization = createOrganizationNamespace(call);
+
+    await organization.getDeviceConfiguration({ path: { device_id: 'dev-1' } });
+
+    expect(call).toHaveBeenCalledWith('organization.devices.getDeviceConfiguration', {
+      path: { device_id: 'dev-1' }
+    });
+  });
+
   it('maps organization.getDeviceDetailsHistory to its catalog key', async () => {
     const call = vi.fn().mockResolvedValue({ ok: true });
     const organization = createOrganizationNamespace(call);
